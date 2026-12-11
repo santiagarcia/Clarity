@@ -101,3 +101,7 @@ python -I -B -X utf8 mirror_test.py
 ## Design
 
 See [`docs/design/`](docs/design/README.md) for the A2 spec and the review rulings it carries, and `page/CONTRACT.md` for the store and gate rules every adapter must respect.
+
+## Licence
+
+Public domain under the Unlicense. Anyone may copy, change, sell or use it for any purpose. See LICENSE.
