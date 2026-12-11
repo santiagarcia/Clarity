@@ -1,0 +1,18 @@
+/* Page chrome for the demo only. The library's layout is in clarity-engine.css and clarity-space.css, its look in the themes.
+ * One line: the name and the two examples. Each workspace puts its title, its one MOCK badge and its View menu
+ * on the right of the same line (clarity-space.css), so the page header and the workspace header are one row. */
+body{margin:0;background:var(--cl-page,#fbfaf6);color:var(--cl-ink,#1d2433);font:15px/1.5 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+html.sk-ink body{background:#121821;color:#ece6d6}
+.page{max-width:1880px;margin:0 auto;padding:0 8px;position:relative}
+.page-head{display:flex;align-items:center;gap:12px;height:46px;border-bottom:1px solid #d9d6cc;min-width:0}
+.page:has(section:not([hidden])>.sk-map-on) .page-head{padding-right:min(632px,calc(100% - 548px));border-bottom-color:transparent}
+html.sk-ink .page-head{border-color:#334050}
+.brand{font:italic 600 22px 'Palatino Linotype','Book Antiqua',Palatino,Georgia,serif;letter-spacing:-.3px;flex:0 0 auto}
+html.sk-ink .brand{color:#ece6d6}
+.tabs{display:flex;gap:4px;flex:0 1 auto;min-width:0}
+.tabs button{font:inherit;font-size:14px;border:1px solid #d9d6cc;background:#fff;padding:4px 12px;border-radius:6px;cursor:pointer;min-height:34px;color:#1d2433;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.tabs button[aria-selected="true"]{background:#1d2433;color:#fff;border-color:#1d2433}
+html.sk-ink .tabs button{background:#1a212c;color:#ece6d6;border-color:#334050}
+html.sk-ink .tabs button[aria-selected="true"]{background:#ece6d6;color:#121821}
+.tabs button:focus-visible{outline:3px solid #6b3594;outline-offset:2px}
+@media (max-width:820px){.page{padding:0 8px}.brand{font-size:19px}.tabs button{padding:4px 8px;font-size:13px}.page-head{gap:6px}}

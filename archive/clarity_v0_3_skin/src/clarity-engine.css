@@ -1,0 +1,101 @@
+/* Clarity engine stylesheet v0.3.0: layout, visibility and motion rules only.
+ * Every colour, font, radius and shadow comes from a variable set in the theme (theme-default.css).
+ * A visual concept replaces the theme and clarity-skin.js; this file stays. */
+.clarity-root{position:relative;display:flex;flex-direction:column;gap:var(--cl-gap);font:var(--cl-font);color:var(--cl-ink)}
+.clarity-root *,.clarity-root *::before,.clarity-root *::after{box-sizing:border-box}
+.clarity-root[hidden],.clarity-root [hidden]{display:none!important}
+.cl-sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.clarity-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* masthead */
+.cl-mast{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--cl-gap);flex-wrap:wrap}
+.cl-headl{min-width:0;flex:1 1 380px}.cl-headr{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:0 1 560px}
+.cl-title{margin:0}.cl-subtitle,.cl-kicker{margin:0}
+.cl-adapter{margin:0;text-align:right}
+.cl-modes{display:flex;gap:6px}
+
+/* the four slots: sources | scene | explanation, proposals under sources */
+.cl-main{display:grid;gap:var(--cl-gap);grid-template-columns:minmax(260px,.8fr) minmax(0,2fr) minmax(300px,.9fr);grid-template-areas:"left stage convo" "aside stage convo";align-items:start}
+.cl-left{grid-area:left;display:flex;flex-direction:column;gap:var(--cl-gap);min-width:0}
+.cl-stage{grid-area:stage;position:relative;min-width:0;display:flex;flex-direction:column;gap:var(--cl-gap)}
+.cl-convo{grid-area:convo;min-width:0;display:flex;flex-direction:column;gap:8px;position:sticky;top:8px;max-height:calc(100vh - 150px);overflow:auto}
+.cl-aside{grid-area:aside;display:flex;flex-direction:column;gap:var(--cl-gap);min-width:0}
+.cl-aside:empty{display:none}
+.cl-card{min-width:0}
+.cl-body{min-width:0;overflow-wrap:anywhere}
+.cl-cardhead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.cl-lyrics{max-height:min(40vh,480px);min-height:120px;overflow:auto;overscroll-behavior:contain;flex:0 0 auto}
+.cl-plist,.cl-plan{list-style:none;margin:0;padding:0}
+.cl-p.is-far{display:none}
+.cl-beat.is-far{display:none}
+.cl-pbtn{display:block;width:100%;text-align:left}
+.cl-beat{position:relative}
+.cl-sweep{position:absolute;left:0;right:0;bottom:-2px;height:2px;transform-origin:left;transform:scaleX(0);pointer-events:none}
+.is-quiet .cl-sweep{display:none}
+.cl-detail{min-width:0}
+
+/* the scene */
+.cl-stagepill{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:3;display:flex;gap:6px;pointer-events:none}
+.cl-stagepill>*{pointer-events:auto}
+.cl-stagepill:empty{display:none}
+.cl-scenebox{display:flex;flex-direction:column;gap:8px}
+.cl-scene{display:block;width:100%;height:auto;aspect-ratio:900/500;overflow:hidden}
+.cl-scene [data-layer]{transform-box:view-box;transform-origin:0 0}
+.cl-scene [data-el]{transform-box:view-box;transform-origin:0 0}
+.cl-scene [data-ref]{cursor:pointer}
+.cl-sceneacts{display:flex;gap:6px;flex-wrap:wrap}
+.cl-sceneacts:empty{display:none}
+.cl-eqstrip{overflow-x:auto;white-space:nowrap}
+.cl-runbar:empty{display:none}
+
+/* NOW lane, timeline and composer */
+.cl-now{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.cl-timeline{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.cl-scrubber{flex:1 1 160px;min-width:120px}
+.cl-composer{position:sticky;bottom:0;z-index:5;display:flex;flex-direction:column;gap:6px}
+.cl-compose-row{display:flex;gap:6px;align-items:flex-end}
+.cl-compose-row textarea{flex:1 1 auto;min-width:0;resize:vertical;min-height:40px;max-height:30vh}
+.cl-meta{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.cl-attach{flex:1 1 300px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;min-width:0}
+.cl-notices{display:flex;flex-direction:column;gap:6px;max-height:40vh;overflow:auto}
+.cl-notices:empty,.cl-quick:empty{display:none}
+.cl-quick{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.cl-strip{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cl-striptext{flex:1 1 200px;min-width:0}
+.cl-qbody{flex:1 1 260px}
+.cl-qopts{display:flex;flex-direction:column;gap:4px;margin:6px 0}
+
+/* decision: the choices row never moves when the safeguards change (design R3) */
+.cl-choices{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.cl-config{border-collapse:collapse;width:100%}
+.cl-params{display:grid;gap:8px}
+.cl-param{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center}
+.cl-param input[type=range],.cl-param select{grid-column:1/-1;width:100%}
+.cl-param label{grid-column:1}.cl-param output{grid-column:2;grid-row:1}
+.cl-differs{grid-column:1/-1}
+
+/* code */
+.cl-code{overflow-x:auto}
+.cl-line{display:flex;gap:10px;align-items:baseline;white-space:pre;position:relative}
+.cl-line code{flex:0 0 auto}
+.cl-callout{flex:0 0 auto}
+
+/* narrow workspaces (shell sets .is-narrow below 900 px of its own width) */
+.clarity-root.is-narrow .cl-main{grid-template-columns:minmax(0,1fr);grid-template-areas:"convo" "stage" "left" "aside"}
+.clarity-root.is-narrow .cl-convo{position:sticky;top:0;z-index:4;max-height:40vh;overflow:auto}
+.clarity-root.is-narrow .cl-convo .cl-lyrics{max-height:none;overflow:visible}
+.clarity-root.is-narrow .cl-convo.is-tucked{position:static;max-height:none}
+.clarity-root.is-narrow .cl-headr{align-items:flex-start;flex-basis:100%}
+.clarity-root.is-narrow .cl-adapter{text-align:left}
+.clarity-root.is-narrow .cl-compose-row{flex-wrap:wrap}
+.clarity-root.is-narrow .cl-compose-row textarea{flex-basis:100%}
+.clarity-root.is-narrow .cl-meta details{flex:0 0 auto}
+.clarity-root.is-narrow .cl-timeline .cl-tlabel{display:none}
+.clarity-root.is-narrow .cl-notices{max-height:30vh}
+.clarity-root.is-narrow .cl-why{display:block}
+.clarity-root.is-narrow .cl-keyhelp{display:none}
+.clarity-root.is-narrow .cl-composer{gap:4px;padding-top:4px}
+
+/* motion off: prefers-reduced-motion or Quiet. The engine also skips its own animations. */
+@media (prefers-reduced-motion:reduce){.clarity-root *{transition:none!important;scroll-behavior:auto!important}}
+.clarity-root.is-quiet *{transition:none!important}

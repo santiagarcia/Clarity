@@ -1,0 +1,1120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-mv/cpBMMERF6HL0195Itccet3GoACxtqF4WOVKZDxQE='; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clarity concept C, a spatial map of the work (scripted)</title>
+<style>
+:root{--paper:#fbfaf6;--ink:#1d2433;--mute:#6b7280;--line:#dcd8ce;--claude:#c47f12;--you:#7a3fa0;--bad:#b23a2e;--good:#2f7d4f}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);font:15px/1.4 "Segoe UI",system-ui,-apple-system,sans-serif;overflow:hidden}
+body{display:grid;grid-template-rows:auto 1fr auto;height:100vh}
+header{display:flex;align-items:center;gap:14px;padding:9px 18px;border-bottom:1px solid var(--line);background:#fff;z-index:3}
+header .brand{font-weight:700;letter-spacing:.02em;font-size:17px}
+header .sub{color:var(--mute)}
+.badge{margin-left:auto;border:1.5px solid var(--you);color:var(--you);border-radius:999px;padding:3px 12px;font-size:13px;font-weight:600;white-space:nowrap}
+#stage{position:relative;overflow:hidden;min-height:0;touch-action:none}
+#map{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;user-select:none}
+#map.dragging{cursor:grabbing}
+.place{cursor:pointer}
+#threads,#fly,#top,#trailunder,#trail>g:not([data-seek]){pointer-events:none}
+.place:focus{outline:none}
+.place:focus-visible .pframe{stroke:var(--you);stroke-width:3.5}
+.pframe{fill:#fff;fill-opacity:.9;stroke:#dcd7cb;stroke-width:1.5;transition:stroke .4s,stroke-width .4s}
+.pframe.cue{stroke:var(--claude);stroke-width:3.2}
+.pframe.softframe{stroke-dasharray:4 8;stroke:#9a9ea6}
+.ptitle{font:600 17px "Segoe UI",sans-serif;letter-spacing:.06em;fill:#8e897c}
+.math{font-family:"Cambria Math",Cambria,"Latin Modern Roman","STIX Two Text",Georgia,serif;fill:var(--ink)}
+.math .it{font-style:italic}
+.mono{font-family:"Cascadia Mono",Consolas,"Courier New",monospace;fill:var(--ink);white-space:pre}
+.lbl{font-family:"Segoe UI",sans-serif;fill:#5b6170}
+.q{font:500 28px "Segoe UI",sans-serif;fill:var(--ink)}
+.hn{font:500 21px "Segoe UI",sans-serif}
+.small{font-size:15px}
+.halo{paint-order:stroke;stroke:var(--paper);stroke-width:5px;stroke-linejoin:round}
+.c-bad{fill:var(--bad)}.c-good{fill:var(--good)}.c-you{fill:var(--you)}.c-claude{fill:var(--claude)}.c-mute{fill:#8a8f98}
+.btn rect{transition:filter .2s}
+.btn:hover rect{filter:brightness(1.1)}
+/* overlays */
+#now{position:absolute;top:14px;right:14px;width:300px;background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:12px;padding:11px 14px 12px;box-shadow:0 4px 18px rgba(30,30,20,.06)}
+#now .h{font-size:11px;letter-spacing:.16em;color:#8e897c;font-weight:600}
+#now .act{display:flex;align-items:center;gap:9px;margin-top:5px;font-size:19px;font-weight:600}
+#now .ring{width:16px;height:16px;border-radius:50%;border:3px solid currentColor;flex:none}
+#now .what{margin-top:3px}
+#now .next{margin-top:4px;color:#8a8f98;font-style:italic;font-size:13.5px}
+#now .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
+#now .chip{font-size:11.5px;border-radius:999px;padding:1px 8px;border:1px solid #e0ddd4;color:#9a978f}
+#now .chip.on{color:#fff;border-color:transparent}
+#tools{position:absolute;right:14px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px}
+#tools button,#transport button{font:inherit;background:#fff;border:1px solid #d6d2c7;border-radius:9px;min-width:40px;min-height:36px;padding:4px 10px;color:var(--ink);cursor:pointer}
+#tools button:hover,#transport button:hover{border-color:var(--claude)}
+#tools button:focus-visible,#transport button:focus-visible,.tick:focus-visible{outline:3px solid var(--you);outline-offset:2px}
+#tools button.follow.on{background:var(--claude);border-color:var(--claude);color:#fff}
+#mini{position:absolute;right:14px;bottom:14px;width:230px;height:148px;background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:10px;overflow:hidden;cursor:crosshair}
+#mini svg{width:100%;height:100%;display:block}
+#mini .cap{position:absolute;left:8px;top:4px;font-size:10.5px;letter-spacing:.14em;color:#8e897c;font-weight:600;pointer-events:none}
+#hint{position:absolute;left:14px;bottom:12px;font-size:13px;color:#7b7f88;background:rgba(251,250,246,.85);padding:3px 8px;border-radius:7px}
+#legend{position:absolute;left:14px;top:14px;width:240px;display:flex;flex-direction:column;gap:3px;background:rgba(255,255,255,.95);border:1px solid var(--line);border-radius:12px;padding:8px 14px;opacity:0;pointer-events:none;transition:opacity .8s}
+#legend.show{opacity:1}
+#legend .row{display:flex;align-items:center;gap:8px;font-size:13.5px;white-space:nowrap}
+#legend svg{flex:none}
+#toast{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:#fff;border:1.5px solid var(--you);border-radius:10px;padding:8px 14px;color:var(--ink);max-width:520px;display:none}
+#edge{position:absolute;pointer-events:none;display:none;font-size:12.5px;color:var(--claude);font-weight:600;white-space:nowrap}
+#edge .arr{display:inline-block;width:0;height:0;border:8px solid transparent;border-left:12px solid var(--claude);vertical-align:middle}
+#ask{position:absolute;width:340px;background:#fff;border:1.5px solid var(--you);border-radius:12px;padding:12px 14px;box-shadow:0 8px 28px rgba(60,30,80,.14);z-index:4}
+#ask .t{font-weight:600;color:var(--you)}
+#ask .s{font-size:12.5px;color:#7b7f88;margin:2px 0 8px}
+#ask .sugg{display:flex;flex-direction:column;gap:5px;margin-bottom:8px}
+#ask .sugg button{text-align:left;font:inherit;font-size:14px;background:#f8f4fb;border:1px solid #e4d8ee;border-radius:8px;padding:6px 9px;cursor:pointer;color:var(--ink)}
+#ask .sugg button:hover{border-color:var(--you)}
+#ask form{display:flex;gap:6px}
+#ask input{flex:1;font:inherit;border:1px solid #cfc8d8;border-radius:8px;padding:6px 8px;min-width:0}
+#ask form button{font:inherit;background:var(--you);color:#fff;border:0;border-radius:8px;padding:6px 12px;cursor:pointer}
+#ask .x{position:absolute;right:8px;top:6px;border:0;background:none;font-size:18px;cursor:pointer;color:#888}
+footer{background:#fff;border-top:1px solid var(--line);padding:8px 18px 10px;z-index:3}
+#narr{min-height:62px}
+#narr .prev{color:#a4a199;font-size:13.5px;min-height:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#narr .cur{font-size:20px;line-height:1.35;min-height:28px}
+#narr .w{color:#b9b6ae;transition:color .25s}
+#narr .w.sung{color:var(--ink)}
+#narr .w.nowword{color:var(--ink);background:linear-gradient(transparent 62%,rgba(196,127,18,.28) 62%)}
+#narr .lk{border-bottom:2px dotted var(--claude);cursor:pointer}
+#narr .lk.sung,#narr .lk.nowword{color:#9a5f05}
+#narr .who{font-size:11px;letter-spacing:.14em;color:var(--claude);font-weight:700;margin-right:8px}
+#transport{display:flex;align-items:center;gap:12px;margin-top:6px}
+#play{min-width:82px}
+#time{font-variant-numeric:tabular-nums;color:var(--mute);font-size:13px;min-width:92px}
+#track{position:relative;flex:1;height:34px}
+#scrub{position:absolute;left:0;right:0;bottom:0;width:100%;margin:0;accent-color:var(--claude);height:16px}
+.tick{position:absolute;top:0;transform:translateX(-50%);font:600 11px "Segoe UI",sans-serif;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--claude);background:#fff;color:#9a5f05;cursor:pointer;padding:0;line-height:16px;text-align:center}
+.tick.done{background:var(--claude);color:#fff}
+#reduced{font-size:12px;color:var(--mute)}
+@media (max-width:760px){header{flex-wrap:wrap;gap:6px;padding:7px 12px}.badge{margin-left:0;font-size:11px;white-space:normal}header .sub{display:none}
+#now{width:190px;padding:8px 10px;top:8px;right:8px}#now .act{font-size:15px}#now .what{font-size:12.5px}#now .next,#now .chips{display:none}
+#mini,#hint,#legend,.tick{display:none}#tools{top:auto;bottom:8px;right:8px;transform:none;flex-direction:row}
+footer{padding:6px 10px 8px}#narr{min-height:48px}#narr .prev{display:none}#narr .cur{font-size:16px}#time{min-width:0;font-size:12px}#play{min-width:64px}}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <span class="brand">Clarity</span>
+  <span class="sub">Concept C, the work as one spatial map</span>
+  <span class="badge" title="Every word and action here is prewritten for this concept">Scripted concept, not a live Claude session</span>
+</header>
+<main id="stage">
+  <svg id="map" aria-label="Map of the session. Drag to pan, scroll to zoom, click a place to ask about it." role="application">
+    <defs>
+      <pattern id="gmin" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#efece4" stroke-width="1"/></pattern>
+      <pattern id="gmaj" width="200" height="200" patternUnits="userSpaceOnUse"><path d="M200 0H0V200" fill="none" stroke="#e5e1d6" stroke-width="1.4"/></pattern>
+      <pattern id="hatch" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="12" stroke="#5b6170" stroke-width="2"/></pattern>
+      <filter id="blur6" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter>
+      <filter id="blur3" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3"/></filter>
+      <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#3a3020" flood-opacity=".08"/></filter>
+      <marker id="arInk" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1d2433"/></marker>
+      <marker id="arBad" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#b23a2e"/></marker>
+      <marker id="arGood" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2f7d4f"/></marker>
+      <marker id="tickm" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M5 0V10" stroke="#1d2433" stroke-width="1.6"/></marker>
+    </defs>
+    <g id="cam"><g id="world"></g></g>
+  </svg>
+  <div id="now" aria-live="polite">
+    <div class="h">WHAT CLAUDE IS DOING NOW</div>
+    <div class="act"><span class="ring"></span><span class="word"></span></div>
+    <div class="what"></div>
+    <div class="next"></div>
+    <div class="chips"></div>
+  </div>
+  <div id="tools">
+    <button id="zin" title="Zoom in (+)" aria-label="Zoom in">+</button>
+    <button id="zout" title="Zoom out (minus key)" aria-label="Zoom out">&#8722;</button>
+    <button id="overview" title="Whole map (0)">Map</button>
+    <button id="follow" class="follow on" title="Let Claude's camera lead (F)" aria-pressed="true">Follow</button>
+  </div>
+  <div id="legend" aria-hidden="true"></div>
+  <div id="mini" title="Whole map. Click to look there."><span class="cap">WHOLE MAP</span><svg id="minisvg" viewBox="-120 60 3340 2160" preserveAspectRatio="xMidYMid meet"><rect x="-120" y="60" width="3340" height="2160" fill="#fbfaf6"/><use href="#world"/><rect id="minicam" fill="rgba(196,127,18,.08)" stroke="#c47f12" stroke-width="14" rx="20"/></svg></div>
+  <div id="hint">Drag to pan, scroll to zoom, click any place to ask about it</div>
+  <div id="edge"><span class="arr"></span> <span>Claude is here</span></div>
+  <div id="toast" role="status"></div>
+  <div id="ask" hidden role="dialog" aria-label="Ask about this place"></div>
+</main>
+<footer>
+  <div id="narr"><div class="prev"></div><div class="cur" aria-live="polite"></div></div>
+  <div id="transport">
+    <button id="play" aria-label="Pause">Pause</button>
+    <span id="time"></span>
+    <div id="track"><input id="scrub" type="range" min="0" max="112" step="0.05" value="0" aria-label="Session history"></div>
+    <span id="reduced"></span>
+  </div>
+</footer>
+<script>
+'use strict';
+(() => {
+const NS = 'http://www.w3.org/2000/svg';
+const T_END = 112;
+const mq = matchMedia('(prefers-reduced-motion: reduce)');
+let reduced = mq.matches;
+const $ = s => document.querySelector(s);
+const world = $('#world'), cam = $('#cam'), svg = $('#map'), stage = $('#stage');
+
+/* ------------------------------------------------------------ helpers */
+function S(tag, a = {}, p = world) { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; }
+function G(p = world, a = {}) { return S('g', a, p); }
+const STY = ['fill', 'font-size', 'font-weight', 'font-style'];
+function T(p, x, y, str, a = {}) {
+  const b = Object.assign({}, a), st = {};
+  for (const k of STY) if (k in b) { st[k] = b[k]; delete b[k]; }
+  const e = S('text', Object.assign({ x, y }, b), p);
+  for (const k in st) e.style.setProperty(k, k === 'font-size' && typeof st[k] === 'number' ? st[k] + 'px' : String(st[k]));
+  e.textContent = str; return e;
+}
+/* Math text. Single letters are italic, words roman, ~word forces roman, _x or _{xy} is a subscript.
+   spec may be a string or a list of [string, cssClass] segments for colour. */
+function M(p, x, y, spec, fs = 28, a = {}) {
+  const e = S('text', Object.assign({ x, y, class: 'math', 'font-size': fs }, a), p);
+  let sub = false;
+  const push = (s, cls, isSub, col) => {
+    const ts = S('tspan', {}, e); ts.textContent = s;
+    const c = [cls, col].filter(Boolean).join(' '); if (c) ts.setAttribute('class', c);
+    if (isSub) { ts.setAttribute('font-size', fs * 0.68); if (!sub) ts.setAttribute('dy', fs * 0.28); }
+    else if (sub) ts.setAttribute('dy', -fs * 0.28);
+    sub = isSub;
+  };
+  const segs = typeof spec === 'string' ? [[spec, null]] : spec;
+  for (const [str, col] of segs) {
+    let i = 0;
+    while (i < str.length) {
+      const c = str[i];
+      if (c === '_') { let s; if (str[i + 1] === '{') { const j = str.indexOf('}', i); s = str.slice(i + 2, j); i = j + 1; } else { s = str[i + 1]; i += 2; } push(s, 'rm', true, col); continue; }
+      if (c === '~') { let j = i + 1; while (j < str.length && /[A-Za-z]/.test(str[j])) j++; push(str.slice(i + 1, j), 'rm', false, col); i = j; continue; }
+      if (/[A-Za-z]/.test(c)) { let j = i; while (j < str.length && /[A-Za-z]/.test(str[j])) j++; const w = str.slice(i, j); push(w, w.length === 1 ? 'it' : 'rm', false, col); i = j; continue; }
+      let j = i; while (j < str.length && !/[A-Za-z_~]/.test(str[j])) j++; push(str.slice(i, j), 'rm', false, col); i = j;
+    }
+  }
+  return e;
+}
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const ease = u => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+const lerp = (a, b, u) => a + (b - a) * u;
+function f(t, a, d = 0.7) { if (reduced) return t >= a ? 1 : 0; return ease(clamp((t - a) / d)); }
+function win(t, a, b, d = 0.6) { return Math.min(f(t, a, d), 1 - f(t, b, d)); }
+const lod = (s, a, b) => { const u = clamp((s - a) / (b - a)); return u * u * (3 - 2 * u); };
+const anims = [];
+function A(el, fn) { anims.push([el, fn]); return el; }
+function op(el, v) { v = Math.round(v * 1000) / 1000; if (el.__o !== v) { el.__o = v; el.style.opacity = v; el.style.visibility = v < 0.004 ? 'hidden' : 'visible'; } }
+function at(el, k, v) { if (k === 'fill') { if (el.__fill !== v) { el.__fill = v; el.style.fill = v; } return; } const key = '__' + k; if (el[key] !== v) { el[key] = v; el.setAttribute(k, v); } }
+function txt(el, s) { if (el.__t !== s) { el.__t = s; el.textContent = s; } }
+function stateAt(states, t) { let s = null; for (const x of states) if (t >= x[0]) s = x; return s; }
+function bez(p0, p1, p2, p3, u) { const v = 1 - u; return [v*v*v*p0[0] + 3*v*v*u*p1[0] + 3*v*u*u*p2[0] + u*u*u*p3[0], v*v*v*p0[1] + 3*v*v*u*p1[1] + 3*v*u*u*p2[1] + u*u*u*p3[1]]; }
+
+const EC = ['#2b5c9e', '#b5651d', '#2a8c8c', '#8a6d1f'];
+const COL = { ink: '#1d2433', mute: '#6b7280', claude: '#c47f12', you: '#7a3fa0', bad: '#b23a2e', good: '#2f7d4f', soft: '#8d929b', ruled: '#bdb9af', solid: '#4a5262' };
+const ACT = { reading: '#2b5c9e', planning: '#5b6170', explaining: '#c47f12', testing: '#2a8c8c', editing: '#b5651d', waiting: '#7a3fa0' };
+const ACT_WORD = { reading: 'reading', planning: 'planning', explaining: 'explaining', testing: 'testing', editing: 'editing', waiting: 'waiting for you' };
+
+/* ------------------------------------------------------------ paper */
+S('rect', { x: -4000, y: -3000, width: 11000, height: 8500, fill: 'url(#gmin)' });
+S('rect', { x: -4000, y: -3000, width: 11000, height: 8500, fill: 'url(#gmaj)' });
+const layerThreads = G(world, { id: 'threads' });
+const layerTrailUnder = G(world, { id: 'trailunder' });
+const layerPlaces = G(world, { id: 'places' });
+const layerTrail = G(world, { id: 'trail' });
+const layerFly = G(world, { id: 'fly' });
+const layerUser = G(world, { id: 'user' });
+const layerTop = G(world, { id: 'top' });
+
+/* ------------------------------------------------------------ places */
+const places = {};
+function place(id, x, y, w, h, title, tIn, extra = {}) {
+  const g = G(layerPlaces, { class: 'place', 'data-place': id, tabindex: 0, role: 'button', 'aria-label': title + '. Press Enter to ask about it.' });
+  const r = S('rect', { x: x - w / 2, y: y - h / 2, width: w, height: h, rx: 18, class: 'pframe' + (extra.soft ? ' pframe softframe' : ''), filter: 'url(#shadow)' }, g);
+  T(g, x - w / 2 + 22, y - h / 2 + 32, title, { class: 'ptitle' });
+  const body = G(g);
+  const P = places[id] = { id, x, y, w, h, g, r, body, title, tIn };
+  A(g, t => { const u = f(t, tIn, 0.9); op(g, u); at(g, 'transform', u >= 1 ? '' : `translate(${x} ${y}) scale(${(0.95 + 0.05 * u).toFixed(4)}) translate(${-x} ${-y})`); });
+  return P;
+}
+
+/* ------------------------------------------------------------ threads */
+const threadsList = [];
+function thread(a, b, bend, states, opts = {}) {
+  const [x1, y1] = a, [x2, y2] = b; const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L;
+  const c1 = [x1 + dx / 3 + nx * bend, y1 + dy / 3 + ny * bend], c2 = [x1 + 2 * dx / 3 + nx * bend, y1 + 2 * dy / 3 + ny * bend];
+  const d = `M${x1} ${y1}C${c1[0]} ${c1[1]} ${c2[0]} ${c2[1]} ${x2} ${y2}`;
+  const g = G(layerThreads);
+  const halo = S('path', { d, fill: 'none', 'stroke-width': 14, filter: 'url(#blur6)', 'stroke-linecap': 'round' }, g);
+  const p = S('path', { d, fill: 'none', 'stroke-linecap': 'round' }, g);
+  const ends = [S('circle', { cx: x1, cy: y1, r: 5 }, g), S('circle', { cx: x2, cy: y2, r: 5 }, g)];
+  const dot = S('circle', { r: 7, fill: COL.claude }, g);
+  let lab = null;
+  if (opts.label) { const m = bez(a, c1, c2, b, 0.5); lab = T(g, m[0] + (opts.lx || 0), m[1] - 12 + (opts.ly || 0), opts.label, { class: 'lbl small halo', 'text-anchor': 'middle' }); }
+  const len = p.getTotalLength();
+  const th = { g, states, lit: opts.lit || [] };
+  threadsList.push(th);
+  A(g, t => {
+    const st = stateAt(states, t);
+    if (!st || st[1] === 'hidden') { op(g, 0); return; }
+    const t0 = states[0][0], k = st[1];
+    const pr = f(t, t0, 1.0);
+    op(g, k === 'soft' ? pr : 1);
+    const col = { soft: COL.soft, solid: COL.solid, ruled: COL.ruled, good: COL.good, you: COL.you, bad: COL.bad }[k];
+    at(p, 'stroke', col);
+    at(p, 'stroke-width', k === 'good' ? 3.4 : k === 'soft' ? 5 : k === 'ruled' ? 2 : 2.6);
+    if (k === 'soft') at(p, 'stroke-dasharray', '0.5 13');
+    else at(p, 'stroke-dasharray', pr >= 1 ? 'none' : `${(len * pr).toFixed(1)} ${len.toFixed(1)}`);
+    for (const e of ends) { at(e, 'fill', col); op(e, k === 'soft' ? 0.5 : pr); }
+    let lit = false, l0 = 0;
+    for (const [w0, w1] of th.lit) if (t >= w0 && t < w1) { lit = true; l0 = w0; }
+    if (lit) { at(halo, 'stroke', COL.claude); op(halo, reduced ? 0.4 : 0.35 + 0.15 * Math.sin((t - l0) * 6)); }
+    else if (k === 'soft') { at(halo, 'stroke', COL.soft); op(halo, 0.4); }
+    else op(halo, 0);
+    if (lit && !reduced) { const u = ((t - l0) / 1.3) % 1; const q = p.getPointAtLength(len * u); at(dot, 'cx', q.x.toFixed(1)); at(dot, 'cy', q.y.toFixed(1)); op(dot, 1); } else op(dot, 0);
+    if (lab) { at(lab, 'fill', k === 'soft' ? '#7d828b' : col); op(lab, k === 'soft' ? 0.9 * pr : pr); if (k === 'soft' && lab.textContent.indexOf('not') < 0 && opts.softLabel) txt(lab, opts.softLabel); else if (k !== 'soft' && opts.solidLabel) txt(lab, opts.solidLabel); }
+  });
+  return th;
+}
+
+/* ============================================================ QUESTION */
+const PQ = place('question', 1550, 240, 860, 170, 'Your question', 0.3);
+T(PQ.body, 1550, 262, 'Why does the bar code give the wrong tip displacement?', { class: 'q', 'text-anchor': 'middle' });
+T(PQ.body, 1550, 300, 'asked by Santiago', { class: 'lbl c-you', 'text-anchor': 'middle', 'font-size': 17 });
+
+/* ============================================================ HYPOTHESES */
+const PH = place('hyp', 1550, 495, 1300, 170, 'Possible causes', 10.9);
+const HN = [
+  { x: 1105, text: 'Load on the wrong node', states: [[11.4, 'soft', 'not checked yet'], [45.4, 'ruled', 'ruled out, line 8 puts P on node 4']] },
+  { x: 1550, text: 'Units mixed up', states: [[11.8, 'soft', 'not checked yet'], [46.0, 'ruled', 'ruled out, units give powers of ten']] },
+  { x: 1995, text: 'Element stiffness wrong', states: [[12.2, 'soft', 'not checked yet'], [46.6, 'likely', 'likely, the gap equals the element count'], [53, 'good', 'confirmed in line 5'], [75.6, 'good', 'fixed and rechecked']] },
+];
+for (const h of HN) {
+  const g = G(PH.body);
+  const halo = S('rect', { x: h.x - 175, y: 472, width: 350, height: 56, rx: 28, fill: 'none', 'stroke-width': 12, filter: 'url(#blur6)' }, g);
+  const fr = S('rect', { x: h.x - 175, y: 472, width: 350, height: 56, rx: 28, fill: '#fff' }, g);
+  const tx = T(g, h.x, 507, h.text, { class: 'hn', 'text-anchor': 'middle' });
+  const mark = T(g, h.x - 150, 508, '?', { class: 'hn', 'text-anchor': 'middle', 'font-weight': 700 });
+  const half = 125;
+  const strike = S('line', { x1: h.x - half, y1: 500, x2: h.x + half, y2: 500, stroke: '#a09c92', 'stroke-width': 2 }, g);
+  const note = T(g, h.x, 556, '', { class: 'lbl small', 'text-anchor': 'middle' });
+  A(g, t => {
+    const st = stateAt(h.states, t); if (!st) { op(g, 0); return; }
+    op(g, f(t, h.states[0][0], 0.8));
+    const k = st[1]; txt(note, st[2]);
+    const sty = {
+      soft: [COL.soft, '3 8', 2, .38, COL.soft, '#4b5160', 'italic', 0, '?'],
+      ruled: [COL.ruled, 'none', 1.5, 0, COL.ruled, '#a09c92', 'normal', 1, '×'],
+      likely: [COL.claude, 'none', 2.6, .3, COL.claude, COL.ink, 'normal', 0, '!'],
+      good: [COL.good, 'none', 3, 0, COL.good, COL.ink, 'normal', 0, '✓'] }[k];
+    at(fr, 'stroke', sty[0]); at(fr, 'stroke-dasharray', sty[1]); at(fr, 'stroke-width', sty[2]);
+    at(halo, 'stroke', sty[4]); op(halo, sty[3]);
+    at(tx, 'fill', sty[5]); at(tx, 'font-style', sty[6]); op(strike, sty[7]);
+    txt(mark, sty[8]); at(mark, 'fill', sty[0]);
+    at(note, 'fill', k === 'good' ? COL.good : k === 'ruled' ? '#a09c92' : k === 'likely' ? '#9a5f05' : '#7d828b');
+  });
+}
+
+/* ============================================================ BAR */
+const PB = place('bar', 510, 930, 820, 400, 'The bar', 17.8);
+{
+  const b = PB.body;
+  const wall = G(b); S('rect', { x: 166, y: 840, width: 34, height: 120, fill: 'url(#hatch)' }, wall); S('line', { x1: 200, y1: 840, x2: 200, y2: 960, stroke: COL.ink, 'stroke-width': 3 }, wall);
+  A(wall, t => op(wall, f(t, 18.2)));
+  for (let e = 0; e < 4; e++) {
+    const r = S('rect', { x: 200 + 150 * e, y: 880, width: 150, height: 40, fill: EC[e], 'fill-opacity': .14, stroke: EC[e], 'stroke-width': 2.5 }, b);
+    A(r, t => op(r, f(t, 18.5 + 0.3 * e, 0.5)));
+    const lab = T(b, 275 + 150 * e, 908, 'element ' + (e + 1), { class: 'lbl', 'text-anchor': 'middle', 'font-size': 16, fill: EC[e], 'font-weight': 600 });
+    A(lab, (t, s) => op(lab, f(t, 19.4 + 0.3 * e) * lod(s, 0.62, 0.85)));
+  }
+  for (let i = 0; i < 5; i++) {
+    const c = S('circle', { cx: 200 + 150 * i, cy: 900, r: 6.5, fill: '#fff', stroke: COL.ink, 'stroke-width': 2 }, b);
+    A(c, t => op(c, f(t, 19.6)));
+    const nl = T(b, 200 + 150 * i, 948, 'node ' + i, { class: 'lbl', 'text-anchor': 'middle', 'font-size': 14 });
+    A(nl, (t, s) => op(nl, f(t, 20) * lod(s, 0.7, 0.95)));
+  }
+  const dimL = G(b);
+  S('line', { x1: 200, y1: 845, x2: 800, y2: 845, stroke: COL.ink, 'stroke-width': 1.4, 'marker-start': 'url(#arInk)', 'marker-end': 'url(#arInk)' }, dimL);
+  S('line', { x1: 200, y1: 832, x2: 200, y2: 872, stroke: COL.ink, 'stroke-width': 1 }, dimL); S('line', { x1: 800, y1: 832, x2: 800, y2: 872, stroke: COL.ink, 'stroke-width': 1 }, dimL);
+  M(dimL, 500, 832, 'L = 1 ~m', 24, { 'text-anchor': 'middle', class: 'math halo' });
+  A(dimL, t => op(dimL, f(t, 20.2)));
+  const load = G(b);
+  S('line', { x1: 806, y1: 900, x2: 892, y2: 900, stroke: COL.bad, 'stroke-width': 4, 'marker-end': 'url(#arBad)' }, load);
+  M(load, 850, 880, 'P = 1000 ~N', 22, { 'text-anchor': 'middle', class: 'math halo' }).style.fill = COL.bad;
+  A(load, t => { op(load, f(t, 21)); at(load, 'transform', `translate(${(-30 * (1 - f(t, 21, 0.8))).toFixed(1)} 0)`); });
+  const dimLe = G(b);
+  S('line', { x1: 200, y1: 972, x2: 350, y2: 972, stroke: EC[0], 'stroke-width': 1.4, 'marker-start': 'url(#arInk)', 'marker-end': 'url(#arInk)' }, dimLe);
+  M(dimLe, 275, 998, 'L_e = L/4', 19, { 'text-anchor': 'middle' }).style.fill = EC[0];
+  A(dimLe, (t, s) => op(dimLe, f(t, 22.4) * lod(s, 0.75, 1.0)));
+  const props = M(b, 220, 1112, 'E = 200 ~GPa      A = 10⁻⁴ ~m²', 22);
+  A(props, t => op(props, f(t, 22)));
+  // traced node displacements, before and after the fix
+  const ulab = T(b, 205, 1043, 'u', { class: 'math', 'font-size': 22, 'font-style': 'italic' });
+  A(ulab, t => op(ulab, f(t, 35.4)));
+  for (let i = 1; i <= 4; i++) {
+    const x0 = 200 + 150 * i, g = G(b);
+    const ln = S('line', { x1: x0, y1: 1038, x2: x0, y2: 1038, 'stroke-width': 4, 'stroke-linecap': 'round' }, g);
+    const lb = T(g, x0 + 4, 1072, '', { class: 'math', 'font-size': 18 });
+    const tk = S('line', { x1: x0, y1: 1026, x2: x0, y2: 1050, stroke: '#9a978f', 'stroke-width': 1.5 }, g);
+    A(g, t => {
+      op(g, f(t, 35.2 + 0.25 * i, 0.5));
+      const grow = f(t, 35.2 + 0.25 * i, 0.9), fix = f(t, 75 + 0.15 * i, 0.9);
+      const ub = 0.05 * i, ug = 0.0125 * i, u = lerp(ub, ug, fix);
+      at(ln, 'x2', (x0 + u * 600 * grow).toFixed(1));
+      at(ln, 'stroke', fix > 0.5 ? COL.good : COL.bad);
+      at(ln, 'marker-end', fix > 0.5 ? 'url(#arGood)' : 'url(#arBad)');
+      txt(lb, (fix > 0.5 ? ['0.0125', '0.025', '0.0375', '0.050'][i - 1] : ['0.05', '0.10', '0.15', '0.200'][i - 1]) + (i === 4 ? ' mm' : ''));
+      at(lb, 'fill', fix > 0.5 ? COL.good : COL.bad);
+    });
+  }
+}
+
+/* ============================================================ MATRIX */
+const PK = place('matrix', 1560, 960, 860, 560, 'Stiffness matrix K', 23.8);
+const MX = 1420, MY = 800, CS = 64;
+const cellText = [], cellL3 = [];
+{
+  const b = PK.body;
+  const lab = M(b, 1404, 975, 'K = k ×', 34, { 'text-anchor': 'end' });
+  A(lab, t => op(lab, f(t, 24.4)));
+  const kfac = S('rect', { x: 1300, y: 940, width: 34, height: 46, rx: 6, fill: 'none', stroke: COL.bad, 'stroke-width': 2.5 }, b);
+  A(kfac, t => { const v = win(t, 84.4, 98.4); op(kfac, v);
+    if (v > 0 && !kfac.__m) { try { const r = lab.getExtentOfChar(4); if (r.width > 0) { kfac.__m = 1; at(kfac, 'x', (r.x - 6).toFixed(1)); at(kfac, 'y', (r.y - 2).toFixed(1)); at(kfac, 'width', (r.width + 12).toFixed(1)); at(kfac, 'height', (r.height + 4).toFixed(1)); } } catch (e) { /* not laid out yet */ } } });
+  const br = S('path', { d: `M${MX - 4} ${MY}h-10v${5 * CS}h10M${MX + 5 * CS + 4} ${MY}h10v${5 * CS}h-10`, fill: 'none', stroke: COL.ink, 'stroke-width': 2.4 }, b);
+  A(br, t => op(br, f(t, 24.6)));
+  for (let j = 0; j < 5; j++) { const c = T(b, MX + CS * j + CS / 2, MY - 12, String(j), { class: 'lbl', 'text-anchor': 'middle', 'font-size': 14 }); A(c, (t, s) => op(c, f(t, 25) * lod(s, 0.8, 1.05))); }
+  const cn = T(b, MX + 5 * CS + 22, MY - 12, 'node', { class: 'lbl', 'font-size': 14 }); A(cn, (t, s) => op(cn, f(t, 25) * lod(s, 0.8, 1.05)));
+  for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) {
+    const r = S('rect', { x: MX + CS * j, y: MY + CS * i, width: CS, height: CS, fill: '#fff', stroke: '#e6e2d8', 'stroke-width': 1 }, b);
+    A(r, t => op(r, f(t, 24.6)));
+  }
+  // landed element blocks (tints add where they overlap)
+  for (let e = 0; e < 4; e++) for (let a = 0; a < 2; a++) for (let c = 0; c < 2; c++) {
+    const r = S('rect', { x: MX + CS * (e + c) + 3, y: MY + CS * (e + a) + 3, width: CS - 6, height: CS - 6, rx: 5, fill: EC[e] }, b);
+    A(r, (t, s) => op(r, f(t, 26.4 + 1.7 * e, 0.3) * lerp(0.42, 0.2, lod(s, 0.55, 0.85))));
+  }
+  for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) {
+    const tx = M(b, MX + CS * j + CS / 2, MY + CS * i + CS / 2 + 10, '', 27, { 'text-anchor': 'middle' });
+    cellText.push([i, j, tx]);
+    const l3 = T(b, MX + CS * j + CS / 2, MY + CS * i + CS - 7, '', { class: 'math', 'text-anchor': 'middle', 'font-size': 12, fill: '#7d828b' });
+    cellL3.push([i, j, l3]);
+  }
+  // boundary condition
+  const bc = G(b);
+  S('rect', { x: MX, y: MY, width: 5 * CS, height: CS, fill: '#f1efe9', 'fill-opacity': .86 }, bc);
+  S('rect', { x: MX, y: MY + CS, width: CS, height: 4 * CS, fill: '#f1efe9', 'fill-opacity': .86 }, bc);
+  T(bc, 1404, 1040, 'node 0 is fixed', { class: 'lbl small', 'text-anchor': 'end' });
+  T(bc, 1404, 1060, 'so its row and column', { class: 'lbl small', 'text-anchor': 'end' });
+  T(bc, 1404, 1080, 'drop out', { class: 'lbl small', 'text-anchor': 'end' });
+  A(bc, t => op(bc, f(t, 32.4)));
+  // answer to Santiago's question, written on the map
+  const a1 = G(b);
+  M(a1, 1180, 1182, [['k = EA / ', null], ['L', 'c-bad'], [' = 2×10⁷ ~N/~m', null]], 25);
+  T(a1, 1520, 1180, 'what line 5 builds', { class: 'lbl small c-bad' });
+  A(a1, t => op(a1, f(t, 84.8)));
+  const a2 = G(b);
+  M(a2, 1180, 1222, [['k = EA / L_e = 8×10⁷ ~N/~m', 'c-good']], 25);
+  T(a2, 1520, 1220, 'what each element needs, four times more', { class: 'lbl small c-good' });
+  A(a2, t => op(a2, f(t, 86.2)));
+  const a3 = M(b, 1772, 905, [['K_{code} = K_{true} / 4', 'c-bad']], 25);
+  A(a3, t => op(a3, f(t, 88.2)));
+  const a4 = M(b, 1772, 950, [['u_{code} = 4 u_{true}', 'c-bad']], 25);
+  A(a4, t => op(a4, f(t, 92)));
+  const a5 = T(b, 1772, 984, 'since u = K⁻¹F', { class: 'lbl small' });
+  A(a5, t => op(a5, f(t, 92.6)));
+}
+function cellVal(i, j, t) {
+  let v = 0, parts = [];
+  for (let e = 0; e < 4; e++) { if (t < 26.4 + 1.7 * e) continue; if ((i === e || i === e + 1) && (j === e || j === e + 1)) { const s = i === j ? 1 : -1; v += s; parts.push(s > 0 ? 'k' : '−k'); } }
+  return [v, parts];
+}
+A(G(layerPlaces), (t, s) => {
+  for (const [i, j, tx] of cellText) {
+    const [v, parts] = cellVal(i, j, t);
+    const str = parts.length ? (v < 0 ? '−' + (-v) : String(v)) : (t > 31.6 ? '0' : '');
+    if (tx.__t !== str) { tx.__t = str; tx.textContent = str; }
+    const ripple = t > 87.6 && t < 91 && parts.length ? win(t, 87.6 + 0.12 * (i + j), 87.6 + 0.12 * (i + j) + 0.9, 0.3) : 0;
+    at(tx, 'fill', ripple > 0.3 ? COL.bad : (parts.length ? COL.ink : '#c9c5bb'));
+    op(tx, f(t, 24.6) * (parts.length ? lod(s, 0.3, 0.5) : 0.9 * lod(s, 0.7, 0.9)));
+  }
+  for (const [i, j, l3] of cellL3) {
+    const [, parts] = cellVal(i, j, t);
+    const str = parts.length ? parts.join(' + ').replace('+ −', '−') : '';
+    if (l3.__t !== str) { l3.__t = str; l3.textContent = str; }
+    op(l3, lod(s, 1.0, 1.1));
+  }
+});
+// flying element blocks: each element drops its 2 by 2 block into K
+for (let e = 0; e < 4; e++) {
+  const g = G(layerFly);
+  for (let a = 0; a < 2; a++) for (let c = 0; c < 2; c++) {
+    S('rect', { x: c * 32 - 32, y: a * 32 - 32, width: 30, height: 30, rx: 4, fill: EC[e], 'fill-opacity': .85 }, g);
+    T(g, c * 32 - 17, a * 32 - 10, a === c ? '1' : '−1', { class: 'math', 'text-anchor': 'middle', 'font-size': 17, fill: '#fff' });
+  }
+  const t0 = 24.8 + 1.7 * e, t1 = 26.4 + 1.7 * e;
+  const p0 = [275 + 150 * e, 900], p3 = [MX + CS * (e + 1), MY + CS * (e + 1)];
+  const p1 = [p0[0] + 120, p0[1] - 360], p2 = [p3[0] - 260, p3[1] - 320];
+  A(g, t => {
+    const show = t >= t0 - 0.5 && t < t1 + 0.25;
+    if (!show) { op(g, 0); return; }
+    const u = reduced ? (t >= t1 ? 1 : 0) : ease(clamp((t - t0) / (t1 - t0)));
+    const q = bez(p0, p1, p2, p3, u), sc = lerp(1, 2, u);
+    op(g, Math.min(f(t, t0 - 0.5, 0.4), 1 - f(t, t1, 0.25)));
+    at(g, 'transform', `translate(${q[0].toFixed(1)} ${q[1].toFixed(1)}) scale(${sc.toFixed(3)})`);
+  });
+}
+
+/* ============================================================ COMPARE */
+const PR = place('compare', 2610, 960, 660, 560, 'Tip displacement', 34);
+const AX0 = 2340, AXS = 2400, AY = 1040; // 0 mm at AX0, 2400 world units per mm
+{
+  const b = PR.body;
+  const hf = G(b);
+  M(hf, 2330, 786, 'u_{tip} = P L / (E A)', 32);
+  M(hf, 2350, 832, '= 1000 · 1 / (2×10¹¹ · 10⁻⁴) ~m', 23);
+  M(hf, 2350, 876, [['= 0.050 ~mm', 'c-good']], 30);
+  T(hf, 2560, 874, 'hand formula, exact for this bar', { class: 'lbl small' });
+  A(hf, t => op(hf, f(t, 39.9)));
+  const ax = G(b);
+  S('line', { x1: AX0, y1: AY, x2: AX0 + 0.225 * AXS, y2: AY, stroke: COL.ink, 'stroke-width': 2, 'marker-end': 'url(#arInk)' }, ax);
+  for (let k = 0; k <= 4; k++) { const x = AX0 + 0.05 * k * AXS; S('line', { x1: x, y1: AY - 7, x2: x, y2: AY + 7, stroke: COL.ink, 'stroke-width': 1.6 }, ax); T(ax, x, AY + 30, (0.05 * k).toFixed(2), { class: 'math', 'text-anchor': 'middle', 'font-size': 18 }); }
+  T(ax, AX0 + 0.1 * AXS, AY + 62, 'tip displacement in mm', { class: 'lbl small', 'text-anchor': 'middle' });
+  A(ax, t => op(ax, f(t, 34.4)));
+  const code = G(b);
+  S('path', { d: `M${AX0 + 0.2 * AXS} ${AY - 4}l-11 -20h22z`, fill: COL.bad }, code);
+  T(code, AX0 + 0.2 * AXS, AY - 32, 'code 0.200', { class: 'math', 'text-anchor': 'middle', 'font-size': 19, fill: COL.bad });
+  A(code, t => op(code, f(t, 38.1) * lerp(1, 0.35, f(t, 76.4))));
+  const hand = G(b);
+  S('path', { d: `M${AX0 + 0.05 * AXS} ${AY - 4}l-11 -13l11 -13l11 13z`, fill: COL.good }, hand);
+  T(hand, AX0 + 0.05 * AXS, AY - 36, 'hand 0.050', { class: 'math', 'text-anchor': 'middle', 'font-size': 19, fill: COL.good });
+  A(hand, t => op(hand, f(t, 41)));
+  const brk = G(b);
+  const xa = AX0 + 0.05 * AXS, xb = AX0 + 0.2 * AXS;
+  S('path', { d: `M${xa} 978v-12H${xb}v12`, fill: 'none', stroke: COL.bad, 'stroke-width': 2 }, brk);
+  T(brk, (xa + xb) / 2, 954, 'exactly 4 times', { class: 'lbl', 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 700, fill: COL.bad });
+  A(brk, t => op(brk, f(t, 42.4) * lerp(1, 0.35, f(t, 76.4))));
+  const brkGlow = S('path', { d: `M${xa} 978v-12H${xb}v12`, fill: 'none', stroke: COL.claude, 'stroke-width': 10, filter: 'url(#blur3)' }, b);
+  A(brkGlow, t => op(brkGlow, (win(t, 44.8, 48) + win(t, 92, 97)) * 0.5));
+  const fixd = G(b);
+  S('circle', { cx: xa, cy: AY, r: 15, fill: 'none', stroke: COL.good, 'stroke-width': 3.5 }, fixd);
+  T(fixd, xa, AY + 100, 'after the fix 0.050 ✓', { class: 'math', 'text-anchor': 'middle', 'font-size': 21, fill: COL.good, 'font-weight': 700 });
+  A(fixd, t => { const u = f(t, 76.3, 0.8); op(fixd, u); at(fixd, 'transform', `translate(0 ${(-60 * (1 - u)).toFixed(1)})`); });
+}
+// tokens carrying the traced value
+function token(t0, t1, p0, p3, label, col, bendY = -320) {
+  const g = G(layerFly);
+  S('circle', { r: 10, fill: col }, g); S('circle', { r: 18, fill: col, opacity: .25, filter: 'url(#blur3)' }, g);
+  T(g, 16, -14, label, { class: 'math halo', 'font-size': 20, fill: col });
+  const p1 = [lerp(p0[0], p3[0], .25), Math.min(p0[1], p3[1]) + bendY], p2 = [lerp(p0[0], p3[0], .75), Math.min(p0[1], p3[1]) + bendY];
+  A(g, t => {
+    if (t < t0 - 0.3 || t > t1 + 0.4 || reduced) { op(g, 0); return; }
+    const u = ease(clamp((t - t0) / (t1 - t0))); const q = bez(p0, p1, p2, p3, u);
+    op(g, Math.min(f(t, t0 - 0.3, 0.3), 1 - f(t, t1, 0.4)));
+    at(g, 'transform', `translate(${q[0].toFixed(1)} ${q[1].toFixed(1)})`);
+  });
+}
+token(34.5, 35.4, [MX + 2.5 * CS, MY + 2.5 * CS], [800, 1038], 'u = K⁻¹F', COL.claude, -160);
+token(37, 38.2, [920, 1038], [AX0 + 0.2 * AXS, AY], '0.200 mm', COL.bad, -420);
+token(75.4, 76.4, [2400, 1890], [AX0 + 0.05 * AXS, AY], '0.050 mm', COL.good, -200);
+
+/* ============================================================ CODE */
+const PC = place('code', 900, 1680, 960, 470, 'Code, bar_fe.py', 3.8);
+const CODE = [
+  'def solve_bar(L, n, E, A, P):',
+  '    Le = L / n',
+  '    K = np.zeros((n + 1, n + 1))',
+  '    for e in range(n):',
+  '        k = E * A / L',
+  '        K[e:e+2, e:e+2] += k * [[1, -1], [-1, 1]]',
+  '    F = np.zeros(n + 1)',
+  '    F[n] = P',
+  '    u = np.linalg.solve(K[1:, 1:], F[1:])',
+  '    return u[-1]',
+];
+const LY = i => 1515 + i * 36, CX = 492, CW = 12.65;
+{
+  const b = PC.body;
+  const band = (i, col, t0, t1, opv = 0.1) => { const r = S('rect', { x: 432, y: LY(i) - 26, width: 930, height: 35, rx: 5, fill: col }, b); A(r, t => op(r, win(t, t0, t1) * opv / 0.1 * 0.1)); return r; };
+  band(7, COL.ruled, 45.2, 48.5, 0.25);
+  const b5 = S('rect', { x: 432, y: LY(4) - 26, width: 930, height: 35, rx: 5 }, b);
+  A(b5, t => { const on = f(t, 50.6); at(b5, 'fill', t >= 70.2 ? COL.good : COL.bad); op(b5, on * (t >= 70.2 ? 0.12 : 0.1)); });
+  const scan = S('rect', { x: 432, y: 0, width: 930, height: 34, rx: 5, fill: COL.claude, 'fill-opacity': .14 }, b);
+  A(scan, t => { const u = clamp((t - 5.6) / 4.6); op(scan, win(t, 5.4, 10.2, 0.3)); at(scan, 'y', (LY(0) - 26 + u * 9 * 36).toFixed(1)); });
+  const coarse = G(b), fine = G(b);
+  CODE.forEach((line, i) => {
+    const ind = line.length - line.trimStart().length;
+    const r = S('rect', { x: CX + ind * CW, y: LY(i) - 14, width: (line.length - ind) * CW, height: 13, rx: 6.5, fill: '#d9d5cc' }, coarse);
+    if (i === 4) A(r, t => at(r, 'fill', t >= 70.2 ? COL.good : t >= 50.6 ? COL.bad : '#d9d5cc'));
+    T(fine, 466, LY(i), String(i + 1), { class: 'mono', 'text-anchor': 'end', 'font-size': 18, fill: '#a4a199' });
+    if (i === 4) {
+      const tx = T(fine, CX, LY(i), '', { class: 'mono', 'font-size': 21, 'xml:space': 'preserve' });
+      const a = S('tspan', {}, tx); a.textContent = '        k = E * A / ';
+      const l = S('tspan', { 'font-weight': 700 }, tx); l.textContent = 'L';
+      const e = S('tspan', { 'font-weight': 700 }, tx); e.textContent = 'e';
+      A(tx, t => { at(l, 'fill', t >= 70.2 ? COL.good : t >= 50.6 ? COL.bad : COL.ink); const u = f(t, 69.6, 0.6); at(e, 'fill', COL.good); at(e, 'fill-opacity', u.toFixed(3)); });
+    } else T(fine, CX, LY(i), line, { class: 'mono', 'font-size': 21, 'xml:space': 'preserve' });
+  });
+  A(coarse, (t, s) => op(coarse, 1 - lod(s, 0.5, 0.75)));
+  A(fine, (t, s) => op(fine, lod(s, 0.5, 0.75)));
+  // third level of zoom, the values flowing through this call
+  const vals = G(b);
+  const vl = (i, s) => T(vals, 1060, LY(i), s, { class: 'mono', 'font-size': 16, fill: '#9a5f05' });
+  vl(0, '# L=1.0  n=4  E=2e11  A=1e-4  P=1000');
+  vl(1, '# Le = 0.25, never used below');
+  const v5 = vl(4, '');
+  vl(8, '# u = [0.05 0.10 0.15 0.20] mm');
+  A(vals, (t, s) => { op(vals, lod(s, 1.0, 1.12) * f(t, 4)); txt(v5, t >= 70.2 ? '# k = 8e7 N/m' : '# k = 2e7 N/m'); at(v5, 'fill', t >= 70.2 ? COL.good : COL.bad); });
+  const note2 = T(b, 1060, LY(1), 'Le is computed here', { class: 'lbl small', fill: '#9a5f05' });
+  const note2b = T(b, 1060, LY(1) + 20, 'but nothing uses it', { class: 'lbl small', fill: '#9a5f05' });
+  A(note2, (t, s) => op(note2, win(t, 52, 70) * (1 - lod(s, 1.0, 1.12))));
+  A(note2b, (t, s) => op(note2b, win(t, 52, 70) * (1 - lod(s, 1.0, 1.12))));
+}
+// the L of line 5 lifts out and unfolds into its own place
+{
+  const g = G(layerFly);
+  T(g, 0, 0, 'L', { class: 'mono', 'font-size': 26, 'font-weight': 700, fill: COL.bad });
+  const p0 = [CX + 20 * CW, LY(4) - 2], p3 = [1600, 1545];
+  A(g, t => {
+    if (t < 55 || t > 56.6 || reduced) { op(g, 0); return; }
+    const u = ease(clamp((t - 55.1) / 1.2)); const q = bez(p0, [p0[0] + 200, p0[1] - 260], [p3[0] - 200, p3[1] - 200], p3, u);
+    op(g, 1 - f(t, 56.2, 0.4)); at(g, 'transform', `translate(${q[0].toFixed(1)} ${q[1].toFixed(1)}) scale(${lerp(1, 1.6, u).toFixed(3)})`);
+  });
+}
+
+/* ============================================================ UNFOLD L versus Le */
+const PU = place('unfold', 1850, 1680, 640, 470, 'L versus Le', 55.6);
+{
+  const b = PU.body;
+  const row = (y0, all, col, t0, lineA, lineB, tag) => {
+    const g = G(b);
+    for (let e = 0; e < 4; e++) S('rect', { x: 1580 + 75 * e, y: y0, width: 75, height: 18, fill: EC[e], 'fill-opacity': all || e === 0 ? .2 : .05, stroke: all || e === 0 ? EC[e] : '#d6d2c7', 'stroke-width': 2 }, g);
+    S('rect', { x: 1566, y: y0 - 14, width: 14, height: 46, fill: 'url(#hatch)' }, g);
+    const xe = all ? 1880 : 1655;
+    S('line', { x1: 1580, y1: y0 + 34, x2: xe, y2: y0 + 34, stroke: col, 'stroke-width': 2, 'marker-start': col === COL.bad ? 'url(#arBad)' : 'url(#arGood)', 'marker-end': col === COL.bad ? 'url(#arBad)' : 'url(#arGood)' }, g);
+    M(g, 1905, y0 + 16, lineA, 24);
+    M(g, 1580, y0 + 82, lineB, 24);
+    T(g, 1580, y0 + 112, tag, { class: 'lbl small', fill: col });
+    A(g, t => { const u = f(t, t0, 0.8); op(g, u); at(g, 'transform', `translate(0 ${(16 * (1 - u)).toFixed(1)})`); });
+  };
+  row(1510, true, COL.bad, 56, [['L = 1 ~m', 'c-bad']], [['k = EA / L = 2×10⁷ ~N/~m', 'c-bad']], 'the whole bar, what line 5 uses now');
+  row(1680, false, COL.good, 57.4, [['L_e = L / 4 = 0.25 ~m', 'c-good']], [['k = EA / L_e = 8×10⁷ ~N/~m', 'c-good']], 'one element, what each spring needs');
+  const cap = T(b, 1580, 1866, 'Each element spring is four times too soft', { class: 'lbl', 'font-size': 21, 'font-weight': 700, fill: COL.ink });
+  A(cap, t => op(cap, f(t, 59)));
+}
+
+/* ============================================================ GATE */
+const PG = place('gate', 2660, 1600, 620, 330, 'Proposed edit, needs you', 60.8);
+const BTN = { x: 2390, y: 1676, w: 140, h: 44 };
+{
+  const b = PG.body;
+  T(b, 2390, 1500, 'Line 5, one letter', { class: 'lbl', 'font-size': 19, fill: COL.ink, 'font-weight': 600 });
+  S('rect', { x: 2384, y: 1516, width: 552, height: 40, rx: 6, fill: COL.bad, 'fill-opacity': .1 }, b);
+  T(b, 2398, 1543, '−   k = E * A / L', { class: 'mono', 'font-size': 21, fill: COL.bad, 'xml:space': 'preserve' });
+  S('rect', { x: 2384, y: 1564, width: 552, height: 40, rx: 6, fill: COL.good, 'fill-opacity': .12 }, b);
+  const plus = T(b, 2398, 1591, '', { class: 'mono', 'font-size': 21, fill: COL.good, 'xml:space': 'preserve' });
+  S('tspan', {}, plus).textContent = '+   k = E * A / L';
+  S('tspan', { 'font-weight': 700, 'text-decoration': 'underline' }, plus).textContent = 'e';
+  const hold = T(b, 2390, 1650, 'Nothing changes until you approve', { class: 'lbl', 'font-size': 18, fill: COL.you });
+  A(hold, t => op(hold, 1 - f(t, 68.6, 0.4)));
+  const ap = G(b, { class: 'btn', 'data-act': 'approve', role: 'button', 'aria-label': 'Approve the one letter edit' });
+  S('rect', { x: BTN.x, y: BTN.y, width: BTN.w, height: BTN.h, rx: 10, fill: COL.you }, ap);
+  T(ap, BTN.x + BTN.w / 2, BTN.y + 29, 'Approve', { class: 'lbl', 'text-anchor': 'middle', 'font-size': 19, fill: '#fff', 'font-weight': 600 });
+  const no = G(b, { class: 'btn', 'data-act': 'hold', role: 'button', 'aria-label': 'Not now' });
+  S('rect', { x: BTN.x + 156, y: BTN.y, width: 130, height: BTN.h, rx: 10, fill: '#fff', stroke: COL.you, 'stroke-width': 1.6 }, no);
+  T(no, BTN.x + 221, BTN.y + 29, 'Not now', { class: 'lbl', 'text-anchor': 'middle', 'font-size': 19, fill: COL.you });
+  for (const g of [ap, no]) A(g, t => op(g, 1 - f(t, 68.6, 0.4)));
+  const done = G(b);
+  T(done, 2390, 1706, '✓  Approved by Santiago', { class: 'lbl', 'font-size': 20, fill: COL.you, 'font-weight': 700 });
+  const st = T(done, 2690, 1706, '', { class: 'lbl', 'font-size': 18 });
+  A(done, t => { op(done, f(t, 68.7)); txt(st, t >= 70.6 ? 'applied to line 5' : 'editing'); at(st, 'fill', t >= 70.6 ? COL.good : '#b5651d'); });
+}
+
+/* ============================================================ TEST */
+const PT = place('test', 2660, 1878, 620, 190, 'Rerun the same case', 72.8);
+{
+  const b = PT.body;
+  T(b, 2390, 1850, 'solve_bar(1.0, 4, 200e9, 1e-4, 1000)', { class: 'mono', 'font-size': 19 });
+  const spin = S('circle', { cx: 2930, cy: 1844, r: 12, fill: 'none', stroke: ACT.testing, 'stroke-width': 3.5, 'stroke-dasharray': '50 30' }, b);
+  A(spin, t => { op(spin, win(t, 73.2, 75.1, 0.2)); at(spin, 'transform', reduced ? '' : `rotate(${((t * 400) % 360).toFixed(1)} 2930 1844)`); });
+  const res = G(b);
+  M(res, 2390, 1900, [['u_{tip} = 0.050 ~mm  ✓', 'c-good']], 26);
+  T(res, 2640, 1898, 'matches the hand formula', { class: 'lbl', 'font-size': 18, fill: COL.good });
+  A(res, t => op(res, f(t, 75.2)));
+}
+
+/* ============================================================ OPEN ITEM */
+const PO = place('open', 2660, 2068, 620, 120, 'Not checked yet', 77.8, { soft: true });
+{
+  const b = PO.body;
+  const tx = T(b, 2390, 2112, 'Other code that calls solve_bar', { class: 'lbl', 'font-size': 20, 'font-style': 'italic', fill: '#5b6170' });
+  const halo = S('rect', { x: 2350, y: 2008, width: 620, height: 120, rx: 18, fill: 'none', stroke: COL.soft, 'stroke-width': 14, filter: 'url(#blur6)' }, b);
+  A(halo, t => op(halo, 0.3)); A(tx, () => {});
+}
+
+/* ============================================================ SANTIAGO pointing */
+const PIN = [1580, 960];
+const bubble = G(layerTop);
+{
+  S('rect', { x: 1160, y: 596, width: 470, height: 76, rx: 14, fill: '#fff', stroke: COL.you, 'stroke-width': 2 }, bubble);
+  T(bubble, 1180, 620, 'SANTIAGO ASKS', { class: 'ptitle', fill: COL.you, 'font-size': 12 });
+  T(bubble, 1180, 654, 'why does this make it four times too soft?', { class: 'lbl', 'font-size': 20, 'font-style': 'italic', fill: COL.you });
+  A(bubble, t => { const u = f(t, 82.4, 0.7); op(bubble, u); at(bubble, 'transform', `translate(0 ${(12 * (1 - u)).toFixed(1)})`); });
+}
+const pin = G(layerTop);
+{
+  S('circle', { cx: PIN[0], cy: PIN[1], r: 27, fill: 'none', stroke: COL.you, 'stroke-width': 3.5 }, pin);
+  const ring = S('circle', { cx: PIN[0], cy: PIN[1], r: 9, fill: 'none', stroke: COL.you, 'stroke-width': 3 }, pin);
+  A(pin, t => { op(pin, f(t, 82, 0.3)); const u = reduced ? 1 : clamp((t - 82) / 1.2); at(ring, 'r', (27 + 30 * u).toFixed(1)); op(ring, 1 - u); });
+}
+// cursor of Santiago, scripted
+const cursor = G(layerTop);
+S('path', { d: 'M0 0L0 28L7.5 20.5L13 32L18.5 29.6L13 18.4L23 18.4Z', fill: COL.you, stroke: '#fff', 'stroke-width': 2, 'stroke-linejoin': 'round' }, cursor);
+T(cursor, 26, 40, 'Santiago', { class: 'lbl halo', 'font-size': 14, fill: COL.you, 'font-weight': 600 });
+const clickRing = S('circle', { r: 10, fill: 'none', stroke: COL.you, 'stroke-width': 3 }, layerTop);
+function cursorAt(t) {
+  const legs = [
+    { a: 64.4, m0: 64.8, m1: 67.4, b: 69.4, from: [3060, 2010], to: [BTN.x + 70, BTN.y + 24], click: 68.1 },
+    { a: 80.2, m0: 80.5, m1: 81.9, b: 86, from: [2000, 1330], to: [PIN[0] + 18, PIN[1] + 18], click: 81.95 },
+  ];
+  for (const L of legs) if (t >= L.a && t < L.b) {
+    const u = reduced ? 1 : ease(clamp((t - L.m0) / (L.m1 - L.m0)));
+    return { x: lerp(L.from[0], L.to[0], u), y: lerp(L.from[1], L.to[1], u) - 40 * Math.sin(Math.PI * u), o: win(t, L.a, L.b - 0.4, 0.3), click: L.click, to: L.to };
+  }
+  return null;
+}
+
+/* ============================================================ THREADS (relations) */
+thread([1550, 325], [1105, 472], 30, [[11.2, 'soft'], [45.4, 'ruled']]);
+thread([1550, 325], [1550, 472], 0, [[11.6, 'soft'], [46.0, 'ruled']]);
+thread([1550, 325], [1995, 472], -30, [[12.0, 'soft'], [46.6, 'solid'], [53, 'good']], { lit: [[46.6, 49]] });
+thread([1105, 528], [1000, LY(7) - 8], -60, [[45.0, 'soft'], [45.4, 'ruled']], { label: 'evidence', lit: [[45, 46.6]], lx: 70 });
+thread([1550, 528], [2200, 966], 60, [[45.6, 'soft'], [46.0, 'ruled']], { label: 'evidence', lit: [[45.6, 47]] });
+thread([1995, 528], [2470, 966], 40, [[46.2, 'solid'], [53, 'good']], { label: 'the gap equals the element count', lit: [[46.2, 49]], ly: -18 });
+thread([1995, 528], [2080, 1450], -140, [[53, 'good']], { label: 'confirmed', lit: [[53, 55]] });
+thread([900, 900], [1140, 900], 0, [[24.2, 'solid']], { label: 'assembles', lit: [[24.4, 32]] });
+thread([1980, 1000], [2290, 1040], 0, [[34.2, 'solid']], { label: 'solve', lit: [[34.4, 38.4], [91.6, 97]] });
+thread([1362, LY(4) - 8], [1530, 1560], -40, [[55, 'solid']], { lit: [[55, 57]] });
+thread([2170, 1620], [2350, 1620], 0, [[61, 'soft'], [75.6, 'good']], { label: 'proposed', solidLabel: 'tested', lit: [[61, 63], [75.6, 77]] });
+thread([2970, 1880], [2930, 1180], -130, [[75.6, 'good']], { label: 'matches', lit: [[75.6, 77.6]] });
+thread([2350, 2068], [1380, 1840], 60, [[78, 'soft']], { label: 'not checked yet', lit: [[78, 80]] });
+thread([1420, 672], [PIN[0] - 20, PIN[1] - 20], 50, [[82.4, 'you']]);
+
+/* ============================================================ CLAUDE presence and trail */
+const WP = [
+  [0, 0, 1550, 370], [3.8, 1.5, 1425, 1500], [5.6, 4.6, 1425, 1835], [10.9, 1.5, 1550, 372], [17.8, 1.6, 700, 790],
+  [24.2, 1.6, 1810, 742], [34.2, 0.9, 2040, 1090], [35.3, 1.1, 965, 1000], [37, 1.3, 2915, 985], [39.8, 1.0, 2880, 770],
+  [44.8, 1.4, 2240, 470], [49.8, 1.8, 1425, 1650], [55, 1.5, 2140, 1482], [60.8, 1.5, 2920, 1476], [68.6, 0.8, 2690, 1584],
+  [72.8, 1.0, 2900, 1800], [77.8, 1.2, 2930, 2060], [82.4, 1.8, 1830, 850], [91.6, 1.4, 2130, 960], [98.4, 2.0, 1550, 372],
+];
+const BEATS = [[3.8, 1, 'Reading the code'], [17.8, 2, 'Bar and matrix'], [34.2, 3, 'The factor four gap'], [49.8, 4, 'L versus Le'],
+  [60.8, 5, 'Your approval'], [72.8, 6, 'Rerun'], [80.2, 7, 'You ask'], [98.4, 8, 'The whole map']];
+const SEG = []; // gentle arcs between waypoints, like routes on a map
+for (let i = 1; i < WP.length; i++) {
+  const a = WP[i - 1].slice(2), b = WP[i].slice(2), dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1;
+  let nx = -dy / len, ny = dx / len; if (ny > 0) { nx = -nx; ny = -ny; } // arcs bow upward, like routes on a map
+  const bend = Math.min(0.17 * len, 240);
+  const seg = { t0: WP[i][0], d: WP[i][1], a, b, c1: [a[0] + dx * 0.3 + nx * bend, a[1] + dy * 0.3 + ny * bend], c2: [a[0] + dx * 0.7 + nx * bend, a[1] + dy * 0.7 + ny * bend] };
+  seg.glow = S('path', { fill: 'none', stroke: COL.claude, 'stroke-width': 14, 'stroke-opacity': .22, 'stroke-linecap': 'round', 'vector-effect': 'non-scaling-stroke', filter: 'url(#blur3)' }, layerTrailUnder);
+  seg.core = S('path', { fill: 'none', stroke: COL.claude, 'stroke-width': 2.6, 'stroke-linecap': 'round', 'vector-effect': 'non-scaling-stroke' }, layerTrailUnder);
+  SEG.push(seg);
+}
+function splitBez(s, u) { // first part of a cubic up to u
+  const L = (p, q) => [lerp(p[0], q[0], u), lerp(p[1], q[1], u)];
+  const ab = L(s.a, s.c1), bc = L(s.c1, s.c2), cd = L(s.c2, s.b), abc = L(ab, bc), bcd = L(bc, cd), e = L(abc, bcd);
+  return [s.a, ab, abc, e];
+}
+const beatMarks = BEATS.map(([bt, n, name]) => {
+  const wi = WP.findIndex(w => w[0] >= bt - 0.01 && w[0] <= bt + 3);
+  const p = wi >= 0 ? WP[wi].slice(2) : WP[0].slice(2);
+  const g = G(layerTrail, { 'data-seek': bt, role: 'button', 'aria-label': 'Go back to step ' + n + ', ' + name, style: 'cursor:pointer' });
+  S('circle', { r: 13, fill: '#fff', stroke: COL.claude, 'stroke-width': 2.5 }, g);
+  T(g, 0, 5, String(n), { class: 'lbl', 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 700, fill: '#9a5f05' });
+  const ttl = S('title', {}, g); ttl.textContent = 'Step ' + n + ', ' + name + '. Click to replay from here.';
+  return { g, p, t: (wi >= 0 ? WP[wi][0] + WP[wi][1] : 0) };
+});
+const presence = G(layerTrail);
+const prGlow = S('circle', { r: 26, fill: COL.claude, opacity: .22, filter: 'url(#blur6)' }, presence);
+const prRing = S('circle', { r: 13, fill: '#fff', 'stroke-width': 3.5 }, presence);
+const prDot = S('circle', { r: 5, fill: COL.claude }, presence);
+const prLab = T(presence, 22, 6, '', { class: 'lbl halo', 'font-size': 15, 'font-weight': 600 });
+function presenceAt(t) {
+  let pos = WP[0].slice(2), cur = -1;
+  SEG.forEach((sg, i) => {
+    if (t < sg.t0) { op(sg.core, 0); op(sg.glow, 0); return; }
+    const u = sg.d <= 0 || reduced ? 1 : ease(clamp((t - sg.t0) / sg.d));
+    const [a, b, c, e] = u >= 1 ? [sg.a, sg.c1, sg.c2, sg.b] : splitBez(sg, u);
+    const d = `M${a[0].toFixed(1)} ${a[1].toFixed(1)}C${b[0].toFixed(1)} ${b[1].toFixed(1)} ${c[0].toFixed(1)} ${c[1].toFixed(1)} ${e[0].toFixed(1)} ${e[1].toFixed(1)}`;
+    at(sg.core, 'd', d); at(sg.glow, 'd', d); pos = e; cur = i;
+  });
+  SEG.forEach((sg, i) => { if (i > cur) return; const age = cur - i; op(sg.core, Math.max(0.38, 1 - 0.16 * age)); op(sg.glow, age === 0 ? 1 : age === 1 ? 0.4 : 0); });
+  return { pos };
+}
+
+/* ============================================================ script data */
+const ACTS = [
+  [0, 'reading', 'Opening your question', 'Read the bar code'],
+  [3.8, 'reading', 'Reading bar_fe.py, ten lines', 'List possible causes'],
+  [10.9, 'planning', 'Listing three possible causes', 'Draw the bar and its matrix'],
+  [17.8, 'explaining', 'Drawing the bar and its load', 'Assemble the matrix'],
+  [24, 'explaining', 'Assembling four elements into K', 'Run the code as it is'],
+  [34.2, 'testing', 'Running the original code', 'Compare with the hand formula'],
+  [39.8, 'explaining', 'Comparing with the hand formula', 'Rank the causes'],
+  [44.8, 'planning', 'Ranking the causes against the evidence', 'Find the line'],
+  [49.8, 'reading', 'Reading line 5 of bar_fe.py', 'Unfold L against Le'],
+  [55, 'explaining', 'Unfolding L against Le', 'Propose a fix'],
+  [60.8, 'waiting', 'Waiting for your approval of a one letter edit', 'Edit line 5 only if you approve'],
+  [68.6, 'editing', 'Editing line 5, L becomes Le', 'Rerun the same case'],
+  [72.8, 'testing', 'Rerunning the same case', 'Note what is still unchecked'],
+  [77.8, 'planning', 'Marking what is not checked yet', ''],
+  [80.2, 'waiting', 'You are pointing at the matrix', ''],
+  [82.6, 'explaining', 'Answering your question on the matrix', ''],
+  [98.4, 'waiting', 'Waiting for your next question', ''],
+];
+const NARR = [
+  [0.3, 'This is a scripted concept of Clarity. The whole session lives on one map.', []],
+  [3.8, 'You asked why the bar code gives the wrong tip. I start by reading {bar_fe.py|code}.', ['code']],
+  [10.8, 'Three possible causes. None is checked yet, so their {edges stay soft|hyp}.', ['hyp']],
+  [17.8, 'Here is the {bar|bar}. One meter, four elements, fixed at the wall, pulled by 1000 N at the tip.', ['bar']],
+  [24, 'Each element drops its small block into the {stiffness matrix|matrix}. Where two elements share a node, their blocks add up to two.', ['bar', 'matrix']],
+  [34.2, 'Solving gives the node displacements. In the code the tip moves {0.200 mm|compare}.', ['matrix', 'compare']],
+  [39.8, 'The {hand formula|compare} P L over E A gives 0.050 mm. The code is exactly four times too far.', ['compare']],
+  [44.8, 'Four is the number of elements. That points at the {element stiffness|hyp}. The load and the units are ruled out.', ['hyp', 'compare']],
+  [49.8, '{Line 5|code} builds that stiffness. It divides by L, the length of the whole bar.', ['code']],
+  [55, 'It should divide by {Le|unfold}, one element, which is L over 4. Each spring is four times too soft.', ['unfold']],
+  [60.8, 'The fix is one letter on line 5. I will not edit anything until {you approve|gate}.', ['gate']],
+  [68.6, 'Approved. Editing line 5 now.', ['gate', 'code']],
+  [72.8, 'Rerunning the same case. The tip lands on {0.050 mm|compare}, the hand formula value.', ['test', 'compare']],
+  [77.8, 'I have not checked other code that calls this function, so that {edge stays soft|open}.', ['open']],
+  [80.2, 'You point at the matrix and ask why this makes it four times too soft.', ['matrix']],
+  [84.2, 'Every entry carries k. With L in place of Le, k is four times smaller, so the {whole matrix|matrix} is too.', ['matrix']],
+  [91.6, 'A matrix four times smaller gives a displacement four times larger. That is the {0.200|compare}.', ['matrix', 'compare']],
+  [98.4, 'The glowing trail is where I went. Solid edges are checked, soft edges are not.', []],
+  [104.5, 'Drag to pan, scroll to zoom, click any place and ask. Replies here are scripted.', []],
+];
+const SHOTS = [
+  [0, 1550, 330, 1500], [3.6, 900, 1660, 1150], [10.8, 1550, 390, 1500], [17.6, 520, 940, 980], [23.8, 1080, 950, 1750],
+  [31.4, 1560, 960, 900], [34.0, 1650, 960, 2900], [39.6, 2610, 920, 980], [44.6, 1700, 1000, 3000], [49.6, 900, 1680, 1050],
+  [52.0, 950, 1650, 800], [55, 1500, 1640, 1500], [56.8, 1850, 1690, 900], [60.6, 2660, 1640, 1000], [72.6, 2480, 1420, 1500],
+  [77.6, 2150, 1830, 1750], [80.0, 1400, 860, 1500], [86.0, 1540, 915, 780], [91.4, 2080, 990, 2100], [98.2, 1560, 1110, 3300],
+];
+
+/* ============================================================ camera */
+function zoomPath(p0, p1) { // smooth pan and zoom, van Wijk and Nuij
+  const rho = Math.SQRT2, rho2 = 2, rho4 = 4;
+  const [ux0, uy0, w0] = p0, [ux1, uy1, w1] = p1, dx = ux1 - ux0, dy = uy1 - uy0, d2 = dx * dx + dy * dy;
+  let fn, S;
+  if (d2 < 1e-6) { S = Math.log(w1 / w0) / rho; fn = u => [ux0 + u * dx, uy0 + u * dy, w0 * Math.exp(rho * u * S)]; }
+  else {
+    const d1 = Math.sqrt(d2), b0 = (w1 * w1 - w0 * w0 + rho4 * d2) / (2 * w0 * rho2 * d1), b1 = (w1 * w1 - w0 * w0 - rho4 * d2) / (2 * w1 * rho2 * d1);
+    const r0 = Math.log(Math.sqrt(b0 * b0 + 1) - b0), r1 = Math.log(Math.sqrt(b1 * b1 + 1) - b1);
+    S = (r1 - r0) / rho;
+    fn = u => { const s = u * S, c0 = Math.cosh(r0), uu = w0 / (rho2 * d1) * (c0 * Math.tanh(rho * s + r0) - Math.sinh(r0)); return [ux0 + uu * dx, uy0 + uu * dy, w0 * c0 / Math.cosh(rho * s + r0)]; };
+  }
+  fn.dur = clamp(Math.abs(S) * 0.85, 1.0, 2.8);
+  return fn;
+}
+for (const sh of SHOTS) if (sh[3] < 2500) sh[3] *= 1.3;
+const FLIGHTS = SHOTS.map((s, i) => i ? zoomPath(SHOTS[i - 1].slice(1), s.slice(1)) : null);
+function camAt(t) {
+  let i = 0; while (i + 1 < SHOTS.length && SHOTS[i + 1][0] <= t) i++;
+  if (i === 0) return SHOTS[0].slice(1);
+  const fl = FLIGHTS[i], u = (t - SHOTS[i][0]) / fl.dur;
+  if (reduced || u >= 1) return SHOTS[i].slice(1);
+  return fl(ease(clamp(u)));
+}
+let VW = 1280, VH = 640, INSET = 0;
+const scaleFor = w => Math.min((VW - INSET) / w, VH / (0.6 * w));
+const CXS = () => (VW - INSET) / 2;
+let follow = true, userCam = null, flight = null, curCam = SHOTS[0].slice(1);
+function flyTo(target, toFollow = false) {
+  const from = curCam.slice();
+  if (reduced) { flight = null; if (toFollow) follow = true; else { follow = false; userCam = target.slice(); } return; }
+  const fn = zoomPath(from, target); flight = { fn, start: performance.now(), dur: fn.dur * 1000 * 0.75, toFollow, target };
+  follow = false;
+}
+function cameraNow(now) {
+  if (flight) {
+    const target = flight.toFollow ? camAt(clock) : flight.target;
+    if (flight.toFollow) flight.fn = zoomPath(flight.from || (flight.from = curCam.slice()), target);
+    const u = clamp((now - flight.start) / flight.dur); const c = flight.fn(ease(u));
+    if (u >= 1) { if (flight.toFollow) follow = true; else userCam = c.slice(); flight = null; }
+    return c;
+  }
+  return follow ? camAt(clock) : userCam;
+}
+const screenToWorld = (sx, sy, c = curCam) => { const s = scaleFor(c[2]); return [c[0] + (sx - CXS()) / s, c[1] + (sy - VH / 2) / s]; };
+const worldToScreen = (wx, wy, c = curCam) => { const s = scaleFor(c[2]); return [CXS() + (wx - c[0]) * s, VH / 2 + (wy - c[1]) * s]; };
+
+/* ============================================================ HUD */
+const nowEl = { ring: $('#now .ring'), word: $('#now .word'), what: $('#now .what'), next: $('#now .next'), chips: $('#now .chips'), act: $('#now .act') };
+const chipEls = {};
+for (const k of Object.keys(ACT)) { const c = document.createElement('span'); c.className = 'chip'; c.textContent = ACT_WORD[k]; nowEl.chips.appendChild(c); chipEls[k] = c; }
+let userAct = null; // activity shown while answering a viewer's own question
+function setNow(act, what, next) {
+  const key = act + '|' + what + '|' + next; if (setNow.k === key) return; setNow.k = key;
+  nowEl.act.style.color = ACT[act]; nowEl.word.textContent = ACT_WORD[act];
+  nowEl.what.textContent = what; nowEl.next.textContent = next ? 'then, ' + next.charAt(0).toLowerCase() + next.slice(1) : '';
+  for (const k in chipEls) { const on = k === act; chipEls[k].classList.toggle('on', on); chipEls[k].style.background = on ? ACT[k] : ''; }
+}
+const narrPrev = $('#narr .prev'), narrCur = $('#narr .cur');
+let narrIdx = -1, narrWords = [];
+function parseLine(s) { const out = []; const re = /\{([^|}]+)\|([^}]+)\}|(\S+)/g; let m; while ((m = re.exec(s))) { if (m[3]) out.push([m[3], null]); else m[1].split(' ').forEach(w => out.push([w, m[2]])); } return out; }
+function plain(s) { return s.replace(/\{([^|}]+)\|[^}]+\}/g, '$1'); }
+function renderNarr(t) {
+  let i = -1; for (let k = 0; k < NARR.length; k++) if (t >= NARR[k][0]) i = k;
+  if (i !== narrIdx) {
+    narrIdx = i; narrCur.textContent = ''; narrWords = [];
+    narrPrev.textContent = i > 0 ? plain(NARR[i - 1][1]) : '';
+    if (i >= 0) {
+      const who = document.createElement('span'); who.className = 'who'; who.textContent = 'CLAUDE'; narrCur.appendChild(who);
+      for (const [w, link] of parseLine(NARR[i][1])) {
+        if (/^[.,]$/.test(w) && narrCur.lastChild) { narrCur.lastChild.remove(); narrCur.appendChild(document.createTextNode(w + ' ')); continue; }
+        const sp = document.createElement('span'); sp.className = 'w' + (link ? ' lk' : ''); sp.textContent = w;
+        if (link) { sp.dataset.link = link; sp.title = 'Show this on the map'; }
+        narrCur.appendChild(sp); narrCur.appendChild(document.createTextNode(' ')); narrWords.push(sp);
+      }
+    }
+  }
+  if (i < 0) return [];
+  const start = NARR[i][0], end = i + 1 < NARR.length ? NARR[i + 1][0] : T_END, n = narrWords.length;
+  const per = Math.min(0.3, 0.78 * (end - start) / n);
+  narrWords.forEach((sp, k) => { const ts = start + k * per; const cls = reduced || t >= ts + per ? 'sung' : t >= ts ? 'nowword' : ''; if (sp.__c !== cls) { sp.__c = cls; sp.classList.remove('sung', 'nowword'); if (cls) sp.classList.add(cls); } });
+  return NARR[i][2];
+}
+narrCur.addEventListener('click', e => { const l = e.target.closest('[data-link]'); if (l) lookAt(l.dataset.link); });
+narrCur.addEventListener('mouseover', e => { const l = e.target.closest('[data-link]'); hoverPlace = l ? l.dataset.link : null; });
+narrCur.addEventListener('mouseout', () => { hoverPlace = null; });
+let hoverPlace = null;
+function lookAt(id) { const P = places[id]; if (!P) return; flyTo([P.x, P.y, Math.max(P.w * 1.25, 900)]); syncFollowBtn(); }
+
+/* legend shown during the final overview */
+$('#legend').innerHTML = '';
+{
+  const L = $('#legend');
+  const h = document.createElement('div'); h.style.cssText = 'font-size:11px;letter-spacing:.16em;color:#8e897c;font-weight:600'; h.textContent = 'READING THE MAP'; L.appendChild(h);
+  const rows = [
+    ['<path d="M4 10H54" stroke="#4a5262" stroke-width="2.6"/>', 'checked'],
+    ['<path d="M4 10H54" stroke="#8d929b" stroke-width="3" stroke-dasharray="0.5 9" stroke-linecap="round"/>', 'not checked yet'],
+    ['<path d="M4 10H54" stroke="#2f7d4f" stroke-width="3.4"/>', 'confirmed by a test'],
+    ['<path d="M4 14C20 2 36 18 54 6" stroke="#c47f12" stroke-width="2.6" fill="none"/>', 'where Claude went'],
+    ['<circle cx="29" cy="10" r="7" fill="#fff" stroke="#c47f12" stroke-width="3"/>', 'Claude now'],
+    ['<circle cx="29" cy="10" r="6" fill="#7a3fa0"/>', 'you and your decisions'],
+  ];
+  for (const [g, s] of rows) {
+    const r = document.createElement('div'); r.className = 'row';
+    const sv = document.createElementNS(NS, 'svg'); sv.setAttribute('width', 58); sv.setAttribute('height', 20);
+    const tmp = new DOMParser().parseFromString(`<svg xmlns="${NS}">${g}</svg>`, 'image/svg+xml').documentElement;
+    while (tmp.firstChild) sv.appendChild(tmp.firstChild);
+    const sp = document.createElement('span'); sp.textContent = s; r.appendChild(sv); r.appendChild(sp); L.appendChild(r);
+  }
+}
+
+/* ============================================================ viewer questions (scripted replies) */
+const REPLIES = {
+  matrix: [['Why does this make it four times too soft?', 'Every entry carries the factor k. Line 5 builds k with L, the whole bar, instead of Le, one element. So k is four times smaller, the whole matrix is four times smaller, and u, which is K inverse times F, comes out four times larger.'],
+    ['Why is there a 2 on the diagonal?', 'Two elements meet at each inner node. Each adds k there, so the entry is k plus k.'],
+    ['Why is the first row grey?', 'Node 0 is fixed at the wall. Its row and column drop out before solving, which leaves four unknowns.']],
+  bar: [['Why four elements?', 'The code was called with n equal to 4. For a uniform bar with an end load the exact answer is linear, so any number of correct elements gives 0.050 mm at the tip.'],
+    ['Where does the load act?', 'At the free tip, node 4, pulling outward with 1000 N. Line 8 puts it there, which is how the load cause was ruled out.']],
+  code: [['What does line 5 do?', 'It builds the stiffness of one element spring. It should use Le, the element length, which line 2 already computes but nothing uses.'],
+    ['Why did nobody notice?', 'With one element L and Le are the same, so a one element test passes. The bug only shows with two or more elements.']],
+  compare: [['Why exactly four?', 'Four is the number of elements. Each spring is four times too soft, and four soft springs in a row are four times too soft together.'],
+    ['How sure is the hand formula?', 'For a uniform bar pulled at its end it is exact, so it is a fair check and not an estimate.']],
+  hyp: [['How did you rule these out?', 'The load sits on node 4 in line 8, so it is not the load. A unit mistake would give powers of ten, not exactly 4, so it is not the units.']],
+  unfold: [['Why Le and not L?', 'Each element is a spring of length Le. A shorter spring of the same material is stiffer, stiffness goes as one over length.']],
+  gate: [['What else could this change?', 'Only code that calls solve_bar. That thread is still soft because I have not checked those callers.'], ['Can I undo it?', 'Yes. It is one letter on one line, and the earlier version stays on the trail.']],
+  test: [['Is one rerun enough?', 'It matches the exact answer for this case. A second case with a different element count would make it stronger, and it is not run yet.']],
+  open: [['Why is this soft?', 'Nothing has checked the other callers of solve_bar yet. It stays soft until a test or a read of that code settles it.']],
+  question: [['What are you doing right now?', 'The ring on the map and the panel at the top right say it. Reading, planning, explaining, testing, editing, or waiting for you.']],
+};
+const ALLQ = Object.entries(REPLIES).flatMap(([k, v]) => v.map(q => [k, q[0], q[1]]));
+function scriptedReply(placeId, text) {
+  const words = new Set(text.toLowerCase().match(/[a-z0-9]+/g) || []);
+  let best = null, score = 0;
+  for (const [k, q, a] of ALLQ) {
+    const qw = q.toLowerCase().match(/[a-z0-9]+/g); let sc = qw.filter(w => w.length > 2 && words.has(w)).length + (k === placeId ? 0.5 : 0);
+    if (/four|4|soft/.test(text.toLowerCase()) && k === 'matrix' && q.startsWith('Why does')) sc += 2;
+    if (sc > score) { score = sc; best = a; }
+  }
+  if (score >= 1.5) return best;
+  return 'This concept only carries scripted replies, so it cannot answer that. In a live session Claude would answer right here, attached to this place on the map' + '. Try one of the suggested questions.';
+}
+function wrap(s, n) { const out = []; let line = ''; for (const w of s.split(' ')) { if ((line + ' ' + w).trim().length > n) { out.push(line.trim()); line = w; } else line += ' ' + w; } if (line.trim()) out.push(line.trim()); return out; }
+const askEl = $('#ask');
+let askCtx = null;
+function openAsk(placeId, wx, wy) {
+  const P = places[placeId]; if (!P) return;
+  pause();
+  askCtx = { placeId, wx, wy };
+  askEl.textContent = '';
+  const x = document.createElement('button'); x.className = 'x'; x.textContent = '×'; x.setAttribute('aria-label', 'Close'); x.onclick = closeAsk; askEl.appendChild(x);
+  const t = document.createElement('div'); t.className = 't'; t.textContent = 'Ask about the ' + P.title.charAt(0).toLowerCase() + P.title.slice(1); askEl.appendChild(t);
+  const s = document.createElement('div'); s.className = 's'; s.textContent = 'You are pointing here. Replies in this concept are scripted.'; askEl.appendChild(s);
+  const sg = document.createElement('div'); sg.className = 'sugg';
+  for (const [q] of (REPLIES[placeId] || REPLIES.question)) { const b = document.createElement('button'); b.type = 'button'; b.textContent = q; b.onclick = () => ask(q); sg.appendChild(b); }
+  askEl.appendChild(sg);
+  const fm = document.createElement('form'); const inp = document.createElement('input'); inp.placeholder = 'Or type your own question'; inp.setAttribute('aria-label', 'Your question');
+  const go = document.createElement('button'); go.type = 'submit'; go.textContent = 'Ask'; fm.appendChild(inp); fm.appendChild(go);
+  fm.onsubmit = e => { e.preventDefault(); if (inp.value.trim()) ask(inp.value.trim()); };
+  askEl.appendChild(fm);
+  askEl.hidden = false;
+  const [sx, sy] = worldToScreen(wx, wy);
+  const r = stage.getBoundingClientRect();
+  askEl.style.left = clamp(sx + 18, 8, r.width - 350) + 'px';
+  askEl.style.top = clamp(sy - 40, 8, r.height - askEl.offsetHeight - 8) + 'px';
+  showPointer(wx, wy);
+  inp.focus({ preventScroll: true });
+}
+function closeAsk() { askEl.hidden = true; askCtx = null; hidePointer(); }
+const userPin = G(layerUser);
+S('circle', { r: 9, fill: COL.you }, userPin); S('circle', { r: 20, fill: 'none', stroke: COL.you, 'stroke-width': 2, opacity: .5 }, userPin);
+op(userPin, 0);
+function showPointer(x, y) { at(userPin, 'transform', `translate(${x} ${y})`); op(userPin, 1); }
+function hidePointer() { op(userPin, 0); }
+let noteCount = 0;
+function ask(q) {
+  if (!askCtx) return;
+  const { placeId, wx, wy } = askCtx; closeAsk();
+  const reply = scriptedReply(placeId, q);
+  const g = G(layerUser);
+  const qx = wx + 40, qy = wy + 40;
+  const qLines = wrap(q, 44), rLines = wrap(reply, 50);
+  const h = 54 + qLines.length * 24 + 30 + rLines.length * 24 + 18, w = 560;
+  S('path', { d: `M${wx} ${wy}C${wx + 20} ${wy + 10} ${qx - 10} ${qy} ${qx} ${qy + 24}`, fill: 'none', stroke: COL.you, 'stroke-width': 2.2 }, g);
+  S('circle', { cx: wx, cy: wy, r: 9, fill: COL.you }, g);
+  S('rect', { x: qx, y: qy, width: w, height: h, rx: 14, fill: '#fff', stroke: COL.you, 'stroke-width': 1.6, filter: 'url(#shadow)' }, g);
+  T(g, qx + 20, qy + 28, 'YOU ASKED', { class: 'ptitle', 'font-size': 12, fill: COL.you });
+  qLines.forEach((l, i) => T(g, qx + 20, qy + 54 + i * 24, l, { class: 'lbl', 'font-size': 19, 'font-style': 'italic', fill: COL.you }));
+  const ry = qy + 54 + qLines.length * 24 + 14;
+  T(g, qx + 20, ry, 'CLAUDE, SCRIPTED REPLY', { class: 'ptitle', 'font-size': 12, fill: '#9a5f05' });
+  rLines.forEach((l, i) => T(g, qx + 20, ry + 26 + i * 24, l, { class: 'lbl', 'font-size': 18, fill: COL.ink }));
+  noteCount++;
+  userAct = { until: performance.now() + 4000 };
+  flyTo([qx + w / 2 - 40, qy + h / 2 - 10, Math.max(900, w * 2)]);
+  syncFollowBtn();
+  announce('Scripted reply placed on the map. ' + reply);
+}
+function announce(s) { const c = $('#narr .cur'); c.setAttribute('aria-label', s); }
+
+/* ============================================================ transport */
+let clock = 0, playing = true, last = performance.now();
+const playBtn = $('#play'), scrub = $('#scrub'), timeEl = $('#time');
+scrub.max = T_END;
+const track = $('#track');
+const tickEls = BEATS.map(([bt, n, name]) => { const b = document.createElement('button'); b.className = 'tick'; b.style.left = (bt / T_END * 100) + '%'; b.textContent = n; b.title = n + '  ' + name; b.setAttribute('aria-label', 'Step ' + n + ', ' + name); b.onclick = () => seek(bt, true); track.appendChild(b); return b; });
+function play() { if (clock >= T_END - 0.05) clock = 0; playing = true; playBtn.textContent = 'Pause'; playBtn.setAttribute('aria-label', 'Pause'); if (!follow && !flight) flyTo(camAt(clock), true); syncFollowBtn(); }
+function pause() { playing = false; playBtn.textContent = 'Play'; playBtn.setAttribute('aria-label', 'Play'); }
+function seek(t, snapFollow = true) { clock = clamp(t, 0, T_END); if (snapFollow) { follow = true; flight = null; } syncFollowBtn(); }
+playBtn.onclick = () => playing ? pause() : play();
+scrub.addEventListener('input', () => seek(parseFloat(scrub.value)));
+const followBtn = $('#follow');
+function syncFollowBtn() { const on = follow || (flight && flight.toFollow); followBtn.classList.toggle('on', !!on); followBtn.setAttribute('aria-pressed', on ? 'true' : 'false'); followBtn.textContent = on ? 'Following' : 'Follow'; }
+followBtn.onclick = () => { if (!follow) flyTo(camAt(clock), true); syncFollowBtn(); };
+const zoomBy = k => { const c = curCam.slice(); follow = false; flight = null; userCam = [c[0], c[1], clamp(c[2] * k, 250, 6000)]; syncFollowBtn(); };
+$('#zin').onclick = () => zoomBy(1 / 1.35); $('#zout').onclick = () => zoomBy(1.35);
+$('#overview').onclick = () => { flyTo([1560, 1110, 3300]); syncFollowBtn(); };
+function toast(s, ms = 4200) { const el = $('#toast'); el.textContent = s; el.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => el.style.display = 'none', ms); }
+
+/* pointer: drag to pan, wheel to zoom, click to point and ask */
+let drag = null;
+svg.addEventListener('pointerdown', e => { if (e.button !== 0) return; drag = { x: e.clientX, y: e.clientY, cam: curCam.slice(), moved: false, target: e.target }; svg.setPointerCapture(e.pointerId); });
+svg.addEventListener('pointermove', e => {
+  if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (!drag.moved && Math.hypot(dx, dy) > 5) { drag.moved = true; svg.classList.add('dragging'); follow = false; flight = null; syncFollowBtn(); }
+  if (drag.moved) { const s = scaleFor(drag.cam[2]); userCam = [drag.cam[0] - dx / s, drag.cam[1] - dy / s, drag.cam[2]]; }
+});
+svg.addEventListener('pointerup', e => {
+  if (!drag) return; const d = drag; drag = null; svg.classList.remove('dragging');
+  if (d.moved) return;
+  const r = svg.getBoundingClientRect(); const [wx, wy] = screenToWorld(e.clientX - r.left, e.clientY - r.top);
+  const tg = d.target;
+  const sk = tg.closest && tg.closest('[data-seek]'); if (sk) { seek(parseFloat(sk.getAttribute('data-seek'))); play(); return; }
+  const act = tg.closest && tg.closest('[data-act]');
+  if (act && clock >= 60.8 && clock < 68.6) {
+    if (act.getAttribute('data-act') === 'approve') { seek(68.6); play(); toast('You approved the edit. The script continues from here.'); }
+    else { pause(); toast('Held. In a live session nothing would change until you approve. Press Play to let the script continue.', 6000); }
+    return;
+  }
+  const pl = tg.closest && tg.closest('[data-place]');
+  if (pl && pl.style.visibility !== 'hidden') openAsk(pl.getAttribute('data-place'), wx, wy);
+  else if (!askEl.hidden) closeAsk();
+});
+svg.addEventListener('wheel', e => {
+  e.preventDefault();
+  const r = svg.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top;
+  const c = curCam.slice(), [px, py] = screenToWorld(sx, sy, c);
+  const k = Math.exp(clamp(e.deltaY, -300, 300) * 0.0018), w = clamp(c[2] * k, 250, 6000), ratio = w / c[2];
+  follow = false; flight = null; userCam = [px - (px - c[0]) * ratio, py - (py - c[1]) * ratio, w]; syncFollowBtn();
+}, { passive: false });
+$('#mini').addEventListener('click', e => {
+  const sv = $('#minisvg'), pt = sv.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+  const p = pt.matrixTransform(sv.getScreenCTM().inverse()); flyTo([p.x, p.y, curCam[2]]); syncFollowBtn();
+});
+document.addEventListener('keydown', e => {
+  if (e.target.closest && e.target.closest('input,textarea')) { if (e.key === 'Escape') closeAsk(); return; }
+  const pl = e.target.closest && e.target.closest('[data-place]');
+  if (pl && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); const P = places[pl.getAttribute('data-place')]; openAsk(P.id, P.x, P.y); return; }
+  if (e.target.tagName === 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) return;
+  if (e.key === ' ') { e.preventDefault(); playing ? pause() : play(); }
+  else if (e.key === 'ArrowRight') seek(clock + 5); else if (e.key === 'ArrowLeft') seek(clock - 5);
+  else if (e.key === '+' || e.key === '=') zoomBy(1 / 1.35); else if (e.key === '-') zoomBy(1.35);
+  else if (e.key === '0') $('#overview').click(); else if (e.key === 'f' || e.key === 'F') followBtn.click();
+  else if (e.key === 'Escape') closeAsk();
+});
+const syncReduced = () => { reduced = mq.matches; $('#reduced').textContent = reduced ? 'Reduced motion, cuts instead of camera flights' : ''; };
+mq.addEventListener('change', syncReduced); syncReduced();
+
+/* ============================================================ frame */
+const edge = $('#edge'), miniCam = $('#minicam'), legend = $('#legend');
+function resize() { const r = svg.getBoundingClientRect(); VW = r.width || 1280; VH = r.height || 640; INSET = VW > 1000 ? 300 : 0; }
+addEventListener('resize', resize); resize();
+function frame(now) {
+  const dt = clamp((now - last) / 1000, 0, 0.1); last = now; // the first frame can be stamped before the script ran
+  if (playing) { clock += dt; if (clock >= T_END) { clock = T_END; pause(); } }
+  render(now);
+  requestAnimationFrame(frame);
+}
+function render(now) {
+  const t = clamp(clock, 0, T_END);
+  curCam = cameraNow(now);
+  const s = scaleFor(curCam[2]);
+  at(cam, 'transform', `translate(${CXS().toFixed(2)} ${(VH / 2).toFixed(2)}) scale(${s.toFixed(5)}) translate(${(-curCam[0]).toFixed(2)} ${(-curCam[1]).toFixed(2)})`);
+  for (const [el, fn] of anims) fn(t, s, el);
+  // places cued by the words being spoken
+  const links = renderNarr(t);
+  for (const id in places) places[id].r.classList.toggle('cue', links.includes(id) || hoverPlace === id);
+  // activity
+  const a = stateAt(ACTS, t);
+  if (userAct && now < userAct.until) setNow('explaining', 'Answering your question with a scripted reply', ''); else { userAct = null; setNow(a[1], a[2], a[3]); }
+  // trail and presence
+  const { pos } = presenceAt(t);
+  const inv = 1 / s;
+  at(presence, 'transform', `translate(${pos[0].toFixed(1)} ${pos[1].toFixed(1)}) scale(${inv.toFixed(4)})`);
+  const col = ACT[a[1]]; at(prRing, 'stroke', col); at(prDot, 'fill', col); at(prLab, 'fill', col); txt(prLab, ACT_WORD[a[1]]);
+  const working = a[1] !== 'waiting';
+  at(prRing, 'stroke-dasharray', working ? '30 12' : 'none');
+  at(prRing, 'transform', working && !reduced ? `rotate(${((t * 140) % 360).toFixed(1)})` : '');
+  at(prGlow, 'r', (!reduced && a[1] === 'waiting' ? 24 + 6 * Math.sin(t * 3) : 26).toFixed(1));
+  for (const bm of beatMarks) { op(bm.g, t >= bm.t ? 1 : 0); at(bm.g, 'transform', `translate(${bm.p[0]} ${bm.p[1]}) scale(${(inv * 0.9).toFixed(4)})`); }
+  tickEls.forEach((el, i) => el.classList.toggle('done', t >= BEATS[i][0]));
+  // Santiago's scripted cursor
+  const c = cursorAt(t);
+  if (c) { op(cursor, c.o); at(cursor, 'transform', `translate(${c.x.toFixed(1)} ${c.y.toFixed(1)}) scale(${inv.toFixed(4)})`);
+    const u = reduced ? 0 : clamp((t - c.click) / 0.6); op(clickRing, t >= c.click && u < 1 ? 1 - u : 0); at(clickRing, 'cx', c.to[0]); at(clickRing, 'cy', c.to[1]); at(clickRing, 'r', (10 + 30 * u).toFixed(1)); }
+  else { op(cursor, 0); op(clickRing, 0); }
+  // edge indicator when Claude is off screen
+  const [px, py] = worldToScreen(pos[0], pos[1]);
+  const off = px < 0 || py < 0 || px > VW || py > VH;
+  if (off) { const cx = clamp(px, 70, VW - 330), cy = clamp(py, 30, VH - 30); edge.style.display = 'block'; edge.style.left = cx + 'px'; edge.style.top = cy + 'px'; edge.firstChild.style.transform = `rotate(${Math.atan2(py - cy, px - cx)}rad)`; }
+  else edge.style.display = 'none';
+  // minimap camera
+  const vwW = VW / s, vhW = VH / s;
+  at(miniCam, 'x', (curCam[0] - CXS() / s).toFixed(0)); at(miniCam, 'y', (curCam[1] - vhW / 2).toFixed(0)); at(miniCam, 'width', vwW.toFixed(0)); at(miniCam, 'height', vhW.toFixed(0));
+  legend.classList.toggle('show', t >= 98.8); $('#hint').style.visibility = t < 18 || t >= 104 || !follow ? 'visible' : 'hidden'; 
+  if (document.activeElement !== scrub) scrub.value = t.toFixed(2);
+  const tt = Math.floor(t) + ' s of ' + T_END + ' s'; if (timeEl.textContent !== tt) timeEl.textContent = tt;
+}
+window.conceptC = { seek: t => { seek(t); render(performance.now()); }, pause, play, get time() { return clock; }, get follow() { return follow; }, notes: () => noteCount };
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

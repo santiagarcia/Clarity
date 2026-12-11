@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Clarity bridge test page</title>
+<link rel="stylesheet" href="/static/bridge-test.css">
+</head>
+<body>
+<header id="banner" role="status" aria-live="polite"><span id="banner-tag" class="tag">...</span> <span id="banner-text">Loading</span><p id="banner-notes"></p></header>
+<main>
+  <section aria-labelledby="h-conv"><h2 id="h-conv">Conversation</h2><ol id="passages"></ol></section>
+  <section aria-labelledby="h-canvas"><h2 id="h-canvas">Canvas</h2><div id="objects"></div></section>
+  <section aria-labelledby="h-dec"><h2 id="h-dec">Decisions and runs</h2><div id="decisions"></div><div id="runs"></div></section>
+  <section aria-labelledby="h-now"><h2 id="h-now">What Claude is doing</h2><ul id="now"></ul></section>
+  <section aria-labelledby="h-sent"><h2 id="h-sent">What you sent</h2><ul id="events"></ul></section>
+</main>
+<footer>
+  <p id="attached" class="muted"></p>
+  <label for="ask">Ask Claude about the canvas</label>
+  <textarea id="ask" rows="2" maxlength="4000"></textarea>
+  <button type="button" id="send">Send</button> <button type="button" id="wait" aria-label="Interrupt Claude. Claude sees this when its current step ends. To stop it now, press Esc in the terminal.">Interrupt Claude</button>
+  <p id="error" role="alert"></p>
+</footer>
+<script src="/static/v02/clarity-library.js"></script>
+<script src="/static/clarity-bridge-adapter.js"></script>
+<script src="/static/bridge-test.js"></script>
+</body></html>

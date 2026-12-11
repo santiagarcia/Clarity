@@ -1,0 +1,1068 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>Clarity concept A, the living blackboard (scripted)</title>
+<style>
+:root{
+  --bg:#11151c; --bg2:#171c25; --ink:#ece6d6; --dim:#8d929b; --faint:rgba(236,230,214,.14);
+  --teal:#5ccabd; --amber:#f2b64c; --coral:#ff7c69; --plum:#c7a3ff;
+  --serif:'Palatino Linotype','Book Antiqua',Palatino,'Cambria',Georgia,serif;
+  --math:'Palatino Linotype','Cambria Math','Cambria',Georgia,serif;
+  --mono:Consolas,'Cascadia Mono','Courier New',monospace;
+}
+body.paper{
+  --bg:#f5efe2; --bg2:#ece4d3; --ink:#1f2631; --dim:#7b766b; --faint:rgba(31,38,49,.13);
+  --teal:#0f7f70; --amber:#b2700c; --coral:#cc4732; --plum:#7a49b8;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--serif)}
+body{background:radial-gradient(ellipse at 50% 40%,var(--bg2) 0%,var(--bg) 70%)}
+#stage{position:absolute;inset:0;width:100%;height:100%;display:block}
+/* svg text and strokes inherit the semantic colour of their object */
+.tx{fill:currentColor;stroke:currentColor;stroke-width:.7px;stroke-linejoin:round;white-space:pre;paint-order:stroke}
+.m{font-family:var(--math);font-style:italic}
+.r{font-family:var(--math)}
+.prose{font-family:var(--serif)}
+.it{font-style:italic}
+.code{font-family:var(--mono)}
+.ln{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:butt;stroke-linejoin:round}
+.thin{stroke-width:1.3}
+.fat{stroke-width:3.4}
+.solid{fill:currentColor;stroke:none}
+.wash{stroke:none;fill:currentColor}
+.c-ink{color:var(--ink)} .c-dim{color:var(--dim)} .c-teal{color:var(--teal)} .c-amber{color:var(--amber)}
+.c-coral{color:var(--coral)} .c-plum{color:var(--plum)} .c-faint{color:var(--faint)}
+.anim-col *, .anim-col{transition:color .45s ease}
+.hl{filter:drop-shadow(0 0 3px currentColor)}
+[data-ask]{cursor:pointer}
+[data-ask]:hover{filter:drop-shadow(0 0 4px var(--plum))}
+.hit{fill:transparent;stroke:none}
+.btn{cursor:pointer}
+/* HUD */
+#tag{position:absolute;left:22px;top:16px;font-size:14px;line-height:1.35;color:var(--dim);letter-spacing:.02em;pointer-events:none}
+#tag b{color:var(--ink);font-weight:normal;font-variant:small-caps;letter-spacing:.08em;font-size:16px}
+#tag .warn{color:var(--plum);font-style:italic}
+#act{position:absolute;right:24px;top:16px;text-align:right;font-size:15px;color:var(--dim);pointer-events:none}
+#act .mode{font-variant:small-caps;letter-spacing:.09em;color:var(--ink);font-size:18px}
+#act .sure{font-style:italic;font-size:13px}
+/* karaoke subtitles */
+#subs{position:absolute;left:50%;transform:translateX(-50%);bottom:58px;width:min(1180px,92vw);text-align:center;user-select:none}
+#prev{font-size:17px;color:var(--dim);opacity:.65;min-height:24px;cursor:pointer;transition:opacity .3s}
+#prev:hover{opacity:1}
+#cur{font-size:27px;line-height:1.35;min-height:40px;margin-top:4px}
+.who{font-variant:small-caps;letter-spacing:.1em;font-size:15px;color:var(--dim);margin-right:12px;vertical-align:2px}
+.who.s{color:var(--plum)}
+.w{transition:color .25s, opacity .25s}
+.w.fut{opacity:.22}
+.w.past{opacity:.92}
+.w.act{opacity:1;text-shadow:0 0 14px currentColor}
+.w.unsure{text-decoration:underline dashed;text-underline-offset:5px;text-decoration-thickness:1.5px}
+.w.link{cursor:pointer}
+.s-line{color:var(--plum);font-style:italic}
+/* ask mode */
+#ask{display:none;font-size:20px;margin-top:8px}
+#ask.on{display:block}
+#ask .q{color:var(--plum);font-style:italic;cursor:pointer;margin:0 14px;border-bottom:1px solid transparent}
+#ask .q:hover,#ask .q:focus{border-bottom-color:var(--plum);outline:none}
+#ask input{background:transparent;border:none;border-bottom:1px dashed var(--plum);color:var(--plum);font:italic 18px var(--serif);width:300px;margin:6px 10px 0;padding:2px 4px;outline:none}
+#ask .back{color:var(--dim);cursor:pointer;margin-left:14px;font-size:16px}
+#ask .note{color:var(--dim);font-size:14px;font-style:italic}
+/* controls */
+#ctl{position:absolute;left:0;right:0;bottom:0;height:46px;display:flex;align-items:center;gap:14px;padding:0 22px;color:var(--dim);font-size:14px}
+#ctl button{background:none;border:none;color:var(--ink);cursor:pointer;font:inherit;padding:4px 6px;opacity:.85}
+#ctl button:hover,#ctl button:focus-visible{opacity:1;outline:1px dashed var(--dim)}
+#track{position:relative;flex:1;height:26px;cursor:pointer}
+#rail{position:absolute;left:0;right:0;top:12px;height:2px;background:var(--faint)}
+#fill{position:absolute;left:0;top:12px;height:2px;background:var(--teal);width:0}
+#knob{position:absolute;top:7px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--ink)}
+.tick{position:absolute;top:8px;width:1px;height:10px;background:var(--dim);opacity:.7}
+.tlab{position:absolute;top:-12px;transform:translateX(-50%);font-size:12px;white-space:nowrap;opacity:0;transition:opacity .2s;color:var(--ink)}
+#track:hover .tlab{opacity:.75}
+#time{font-variant-numeric:tabular-nums;min-width:96px;text-align:right}
+@media (prefers-reduced-motion: reduce){ .anim-col *, .anim-col, .w{transition:none} }
+body.rm .anim-col *, body.rm .anim-col, body.rm .w{transition:none}
+</style>
+</head>
+<body>
+<svg id="stage" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" aria-label="Animated blackboard">
+  <defs>
+    <pattern id="dots" width="60" height="60" patternUnits="userSpaceOnUse">
+      <circle cx="30" cy="30" r="1.15" style="fill:var(--faint)"/>
+    </pattern>
+    <pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="10" stroke="currentColor" stroke-width="1.4"/>
+    </pattern>
+  </defs>
+  <g id="world" class="anim-col">
+    <rect id="grid" x="-6000" y="-6000" width="14000" height="14000" fill="url(#dots)" class="c-faint"/>
+  </g>
+  <g id="hud"></g>
+</svg>
+
+<div id="tag"><b>Clarity · concept A · the living blackboard</b><br><span class="warn">Scripted concept with invented content, not a live Claude session</span></div>
+<div id="act"><div class="mode" id="actMode">reading</div><div id="actDetail">your question</div><div class="sure" id="actSure"></div></div>
+
+<div id="subs" aria-live="polite">
+  <div id="prev" title="Click to go back to this line"></div>
+  <div id="cur"></div>
+  <div id="ask"></div>
+</div>
+
+<div id="ctl">
+  <button id="play" aria-label="Play or pause">❚❚</button>
+  <div id="track" role="slider" aria-label="Scrub the scene" tabindex="0"><div id="rail"></div><div id="fill"></div><div id="knob"></div></div>
+  <span id="time">0:00 / 2:00</span>
+  <button id="theme" title="Switch between deep ink and paper">paper</button>
+</div>
+
+<script>
+'use strict';
+/* ------------------------------------------------------------------
+   Clarity concept A. A deterministic scene: every frame is a pure
+   function of the scene time T, so play, pause and scrub are exact.
+   Objects keep identity, they are drawn, moved and recoloured, never
+   swapped silently. Interactive flourishes use the Web Animations API.
+   ------------------------------------------------------------------ */
+const NS = 'http://www.w3.org/2000/svg';
+const Q = new URLSearchParams(location.search);
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches || Q.has('reduce');
+if (RM) document.body.classList.add('rm');
+const T_END = 120;
+const CY0 = 400;                       // screen row used as the camera centre (subtitles live below)
+const world = document.getElementById('world');
+const hud = document.getElementById('hud');
+const grid = document.getElementById('grid');
+
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, p) => a + (b - a) * p;
+const ease = p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+const smooth = p => p * p * (3 - 2 * p);
+
+/* ---------- element registry and per frame property buffer ---------- */
+const BASE = new Map();
+function reg(e, base) { BASE.set(e, Object.assign({}, BASE.get(e) || {}, base)); return e; }
+function mk(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  (parent || world).appendChild(e);
+  return e;
+}
+let F = new Map();
+function S(e, k, v) { let o = F.get(e); if (!o) { o = {}; F.set(e, o); } o[k] = v; }
+function G(e, k, d) { const o = F.get(e); return o && o[k] !== undefined ? o[k] : d; }
+const LAST = new Map();
+function commit() {
+  for (const [e, o] of F) {
+    const l = LAST.get(e) || {};
+    if (o.o !== undefined && o.o !== l.o) { e.style.opacity = o.o; e.style.visibility = o.o <= 0.002 ? 'hidden' : 'visible'; }
+    if (o.x !== undefined && (o.x !== l.x || o.y !== l.y || o.s !== l.s || o.sy !== l.sy)) {
+      const s = o.s === undefined ? 1 : o.s, sy = o.sy === undefined ? s : o.sy;
+      e.setAttribute('transform', `translate(${o.x.toFixed(2)} ${o.y.toFixed(2)})` + (s !== 1 || sy !== 1 ? ` scale(${s.toFixed(4)} ${sy.toFixed(4)})` : ''));
+    }
+    if (o.d !== undefined && o.d !== l.d) {
+      if (o.d >= 1) { e.style.strokeDasharray = e.dataset.dash || 'none'; e.style.strokeDashoffset = 0; }
+      else { e.style.strokeDasharray = '1 1'; e.style.strokeDashoffset = 1 - o.d; }
+    }
+    if (o.w !== undefined && o.w !== l.w) {
+      const L = +e.dataset.wl, q = o.w;
+      if (q <= 0) { e.style.fillOpacity = 0; e.style.strokeOpacity = 0; }
+      else if (q >= 1) { e.style.strokeDasharray = 'none'; e.style.fillOpacity = 1; e.style.strokeOpacity = 0; }
+      else {
+        e.style.strokeDasharray = `${L} ${L}`; e.style.strokeDashoffset = L * (1 - clamp(q / .6));
+        e.style.fillOpacity = clamp((q - .35) / .6); e.style.strokeOpacity = 1 - clamp((q - .75) / .25);
+      }
+    }
+    if (o.col !== undefined && o.col !== l.col) e.style.color = o.col;
+    if (o.t !== undefined && o.t !== l.t) setText(e, o.t);
+    if (o.h !== l.h) e.classList.toggle('hl', !!o.h);
+    if (o.dp !== undefined && o.dp !== l.dp) e.setAttribute('d', o.dp);
+    LAST.set(e, o);
+  }
+}
+function setText(e, t) {
+  if (e.origSpans) { // written text, restore the original strokes or swap the glyphs
+    while (e.firstChild) e.removeChild(e.firstChild);
+    if (t === e.origText) e.origSpans.forEach(s => e.appendChild(s));
+    else { const s = document.createElementNS(NS, 'tspan'); s.textContent = t; e.appendChild(s); }
+  } else e.textContent = t;
+}
+function swappable(e) { // texts whose words change later need their original as a base state
+  if (e.spans) { e.origSpans = e.spans.slice(); e.origText = e.spans.map(s => s.textContent).join(''); reg(e, { t: e.origText }); }
+  else reg(e, { t: e.textContent });
+}
+
+/* ---------- drawing helpers ---------- */
+function grp(id, x = 0, y = 0, parent, base) {
+  const g = mk('g', {}, parent);
+  if (id) g.id = id;
+  reg(g, Object.assign({ x, y, s: 1, o: 1 }, base || {}));
+  return g;
+}
+function path(d, cls, parent, base) {
+  const p = mk('path', { d, class: 'ln ' + (cls || ''), pathLength: 1 }, parent);
+  reg(p, Object.assign({ o: 0, d: 0 }, base || {}));
+  return p;
+}
+function shape(tag, attrs, parent, base) {
+  const e = mk(tag, attrs, parent);
+  reg(e, Object.assign({ o: 0 }, base || {}));
+  return e;
+}
+/* text written stroke by stroke. unit 'c' per character, 'w' per word */
+function Tx(x, y, str, o = {}, parent) {
+  const size = o.size || 28;
+  const t = mk('text', { x, y, 'font-size': size, 'text-anchor': o.anchor || 'start', class: 'tx ' + (o.cls || 'r') }, parent);
+  const units = (o.unit === 'w') ? str.split(/(\s+)/).filter(Boolean) : [...str];
+  t.spans = units.map(u => { const s = mk('tspan', {}, t); s.textContent = u; s.dataset.wl = size * 5; reg(s, { w: 0 }); return s; });
+  reg(t, { o: 0 });
+  return t;
+}
+function writeAt(t, p, lag = .55) {
+  S(t, 'o', p > 0 ? 1 : 0);
+  if (!t.spans) return;
+  const n = t.spans.length;
+  t.spans.forEach((s, i) => {
+    const st = n > 1 ? (i / (n - 1)) * lag : 0;
+    S(s, 'w', RM ? (p > 0 ? 1 : 0) : clamp((p - st) / (1 - lag)));
+  });
+}
+function textLen(t) { try { return t.getComputedTextLength(); } catch (e) { return 0; } }
+function brace(x0, y0, x1, y1, h) { // curly brace from (x0,y0) to (x1,y1), bulging by h to the left of travel
+  const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, nx = uy * h, ny = -ux * h;
+  const P = (a, b) => `${(x0 + ux * a * L + nx * b).toFixed(1)} ${(y0 + uy * a * L + ny * b).toFixed(1)}`;
+  return `M${P(0, 0)} C${P(0, .55)} ${P(.06, .5)} ${P(.2, .5)} L${P(.42, .5)} C${P(.48, .5)} ${P(.5, .7)} ${P(.5, 1)} C${P(.5, .7)} ${P(.52, .5)} ${P(.58, .5)} L${P(.8, .5)} C${P(.94, .5)} ${P(1, .55)} ${P(1, 0)}`;
+}
+function springD(x0, x1, y, n = 6, a = 12) {
+  const lead = Math.min(16, (x1 - x0) * .14), xs = x0 + lead, xe = x1 - lead, m = n * 2;
+  let d = `M${x0.toFixed(1)} ${y} L${xs.toFixed(1)} ${y}`;
+  for (let i = 0; i < m; i++) { const x = xs + (xe - xs) * (i + .5) / m; d += ` L${x.toFixed(1)} ${(y + (i % 2 ? a : -a)).toFixed(1)}`; }
+  return d + ` L${xe.toFixed(1)} ${y} L${x1.toFixed(1)} ${y}`;
+}
+function arrowGroup(x0, y, len, cls, parent) { // arrow pointing +x
+  const g = grp(null, x0, y, parent, { o: 0 });
+  g.setAttribute('class', cls);
+  const shaft = path(`M0 0 L${len} 0`, 'fat', g);
+  const head = path(`M${len - 16} -10 L${len} 0 L${len - 16} 10`, 'fat', g);
+  return { g, shaft, head };
+}
+
+/* ---------- timeline of beats ---------- */
+const BEATS = [];
+function at(t0, dur, fn, kind = 'move') { BEATS.push({ t0, t1: t0 + dur, fn, kind }); }
+const draw = (e, t0, dur = 1) => at(t0, dur, p => { S(e, 'o', p > 0 ? 1 : 0); S(e, 'd', RM ? 1 : ease(p)); });
+const write = (t, t0, dur = 1, lag) => at(t0, dur, p => writeAt(t, p, lag));
+const fade = (e, t0, dur = .6, to = 1) => at(t0, dur, p => { const from = G(e, 'o', 0); S(e, 'o', lerp(from, to, p)); }, 'fade');
+const fadeOut = (e, t0, dur = .6, to = 0) => at(t0, dur, p => { S(e, 'o', lerp(1, to, p) * (p < 1 ? 1 : 1)); }, 'fade');
+const tint = (e, t0, col) => { if (!(BASE.get(e) || {}).hasOwnProperty('col')) reg(e, { col: '' }); at(t0, 0, () => S(e, 'col', col)); };
+const glow = (e, t0, dur) => at(t0, dur, p => S(e, 'h', p < 1 ? 1 : 0), 'fade');
+function move(e, t0, dur, x, y, s) {
+  at(t0, dur, p => {
+    const q = ease(p);
+    const x0 = G(e, 'x', 0), y0 = G(e, 'y', 0), s0 = G(e, 's', 1);
+    S(e, 'x', lerp(x0, x, q)); S(e, 'y', lerp(y0, y, q)); if (s !== undefined) S(e, 's', lerp(s0, s, q));
+  });
+}
+const settext = (e, t0, txt) => { if (!(BASE.get(e) || {}).hasOwnProperty('t')) swappable(e); at(t0, 0, () => S(e, 't', txt)); };
+
+/* ---------- camera ---------- */
+const CAM = [];
+const CAM0 = { x: 800, y: 60, z: 1.4 };
+function cam(t0, dur, x, y, z) { CAM.push({ t0, t1: t0 + dur, x, y, z }); }
+function camInterp(a, b, p) {
+  const q = RM ? (p > 0 ? 1 : 0) : ease(p);
+  const dist = Math.hypot(b.x - a.x, b.y - a.y) * Math.min(a.z, b.z);
+  const bump = Math.min(.9, dist / 1600 * .55);
+  const z = Math.exp(lerp(Math.log(a.z), Math.log(b.z), q)) / (1 + bump * Math.sin(Math.PI * q));
+  return { x: lerp(a.x, b.x, q), y: lerp(a.y, b.y, q), z };
+}
+function camAt(t) {
+  let cur = CAM0;
+  for (const k of CAM) { if (t < k.t0) break; cur = camInterp(cur, k, clamp((t - k.t0) / (k.t1 - k.t0))); }
+  return cur;
+}
+
+/* =====================================================================
+   THE BOARD.  Colour grammar used everywhere.
+   teal   what the code computes
+   amber  the hand formula, the truth we check against, and the fix
+   coral  the error and its cause
+   plum   Santiago, his words and his pointing
+   dashed lines are not yet checked, solid lines are checked
+   ===================================================================== */
+const C = { ink: 'var(--ink)', dim: 'var(--dim)', teal: 'var(--teal)', amber: 'var(--amber)', coral: 'var(--coral)', plum: 'var(--plum)' };
+const OBJ = {}; // named objects for links and pointing
+
+/* ---- 1. Santiago's question ---- */
+const qText = Tx(800, 40, 'Why does my bar code give the wrong tip displacement?', { size: 36, anchor: 'middle', cls: 'prose it c-plum' });
+qText.dataset.ask = 'question'; OBJ.question = qText;
+
+/* ---- 2. the bar ---- */
+const BX = 400, BL = 800, BY = 300, BH = 34;
+const barG = grp('bar', 0, 0); barG.setAttribute('class', 'c-ink'); barG.dataset.ask = 'bar'; OBJ.bar = barG;
+const wallG = grp('wall', 0, 0, barG); OBJ.wall = wallG;
+const wallLine = path(`M${BX} ${BY - 62} L${BX} ${BY + 62}`, 'fat', wallG);
+const wallHatch = shape('rect', { x: BX - 26, y: BY - 62, width: 26, height: 124, fill: 'url(#hatch)', class: 'c-dim' }, wallG);
+const elRects = [], badges = [];
+for (let i = 0; i < 4; i++) {
+  const r = shape('rect', { x: BX + i * 200, y: BY - BH / 2, width: 200, height: BH, class: 'wash c-teal' }, barG);
+  elRects.push(r);
+}
+const barOutline = path(`M${BX} ${BY - BH / 2} L${BX + BL} ${BY - BH / 2} L${BX + BL} ${BY + BH / 2} L${BX} ${BY + BH / 2} Z`, '', barG);
+const dividers = [1, 2, 3].map(i => path(`M${BX + i * 200} ${BY - BH / 2} L${BX + i * 200} ${BY + BH / 2}`, 'thin', barG));
+const nodes = [0, 1, 2, 3, 4].map(i => shape('circle', { cx: BX + i * 200, cy: BY, r: 6, class: 'solid' }, barG));
+OBJ.nodes = nodes[2];
+const elemG = grp('elements', 0, 0); elemG.setAttribute('class', 'c-teal'); elemG.dataset.ask = 'elements'; OBJ.elements = elemG;
+for (let i = 0; i < 4; i++) {
+  const b = grp(null, BX + 100 + i * 200, BY + 52, elemG, { o: 0 });
+  mk('circle', { cx: 0, cy: 0, r: 15, class: 'ln thin' }, b);
+  const t = mk('text', { x: 0, y: 7, 'text-anchor': 'middle', 'font-size': 20, class: 'tx r' }, b); t.textContent = String(i + 1);
+  badges.push(b);
+}
+const load = arrowGroup(BX + BL + 12, BY, 130, 'c-ink'); load.g.dataset.ask = 'load'; OBJ.load = load.g;
+const pLabel = Tx(BX + BL + 78, BY - 22, 'P = 1000 N', { size: 26, anchor: 'middle', cls: 'm c-ink' });
+const dimG = grp('dimL', 0, 0); dimG.setAttribute('class', 'c-ink anim-col');
+const dimLine = path(`M${BX} ${BY - 92} L${BX + BL} ${BY - 92} M${BX} ${BY - 102} L${BX} ${BY - 82} M${BX + BL} ${BY - 102} L${BX + BL} ${BY - 82}`, 'thin', dimG);
+const dimLabel = Tx(BX + BL / 2, BY - 104, 'L = 1 m', { size: 26, anchor: 'middle', cls: 'm' }, dimG);
+OBJ.Lbar = dimG;
+const matLabel = Tx(BX + BL / 2, BY + 122, 'E = 200 GPa      A = 10⁻⁴ m²', { size: 24, anchor: 'middle', cls: 'm c-dim' });
+
+/* ---- 3. element blocks and the global stiffness matrix ---- */
+const MX = 700, MY = 560, CE = 64;
+const matG = grp('matrix', 0, 0); matG.setAttribute('class', 'c-ink'); matG.dataset.ask = 'matrix'; OBJ.matrix = matG;
+const matHit = shape('rect', { x: MX - 120, y: MY - 60, width: 360 + 120, height: 400, class: 'hit' }, matG);
+const gridLines = [];
+for (let i = 1; i < 5; i++) {
+  gridLines.push(path(`M${MX + i * CE} ${MY} L${MX + i * CE} ${MY + 5 * CE}`, 'thin c-faint', matG));
+  gridLines.push(path(`M${MX} ${MY + i * CE} L${MX + 5 * CE} ${MY + i * CE}`, 'thin c-faint', matG));
+}
+const brL = path(`M${MX - 2} ${MY - 8} L${MX - 14} ${MY - 8} L${MX - 14} ${MY + 5 * CE + 8} L${MX - 2} ${MY + 5 * CE + 8}`, '', matG);
+const brR = path(`M${MX + 5 * CE + 2} ${MY - 8} L${MX + 5 * CE + 14} ${MY - 8} L${MX + 5 * CE + 14} ${MY + 5 * CE + 8} L${MX + 5 * CE + 2} ${MY + 5 * CE + 8}`, '', matG);
+const kPre = Tx(MX - 52, MY + 2.5 * CE + 11, 'k', { size: 40, anchor: 'middle', cls: 'm c-teal' }, matG);
+OBJ.kpre = kPre;
+const entries = [];
+for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
+  const v = r === c ? ((r === 0 || r === 4) ? '1' : '2') : (Math.abs(r - c) === 1 ? '−1' : '0');
+  const t = mk('text', { x: MX + c * CE + 32, y: MY + r * CE + 41, 'text-anchor': 'middle', 'font-size': 26, class: 'tx r ' + (v === '0' ? 'c-faint' : (v === '2' ? 'c-teal' : 'c-ink')) }, matG);
+  t.textContent = v; reg(t, { o: 0 });
+  entries.push({ r, c, v, t });
+}
+OBJ.overlaps = matG;
+const minis = [];
+for (let i = 0; i < 4; i++) {
+  const g = grp('mini' + i, BX + 100 + i * 200 - 64 * .55, BY - 64 * .55, null, { o: 0, s: .55 });
+  g.setAttribute('class', 'c-teal');
+  mk('rect', { x: 0, y: 0, width: 128, height: 128, class: 'wash', 'fill-opacity': .2 }, g);
+  mk('rect', { x: 0, y: 0, width: 128, height: 128, class: 'ln thin', 'stroke-opacity': .8 }, g);
+  [['1', 32, 41], ['−1', 96, 41], ['−1', 32, 105], ['1', 96, 105]].forEach(([v, x, y]) => {
+    const t = mk('text', { x, y, 'text-anchor': 'middle', 'font-size': 26, class: 'tx r' }, g); t.textContent = v;
+  });
+  minis.push(g);
+}
+OBJ.minis = minis[1];
+const nodeNote = Tx(MX - 14, MY + 5 * CE + 52, 'node 1 is held by the wall, so its row is set aside', { size: 19, cls: 'prose it c-dim', unit: 'w' }, matG);
+// K u = F
+const UX = 1115, FX = 1290;
+const hK = Tx(MX + 2.5 * CE, MY - 26, 'K', { size: 34, anchor: 'middle', cls: 'm c-ink' }, matG);
+const hU = Tx(UX, MY - 26, 'u', { size: 34, anchor: 'middle', cls: 'm c-teal' }, matG);
+const hF = Tx(FX, MY - 26, 'F', { size: 34, anchor: 'middle', cls: 'm c-ink' }, matG);
+const hEq = Tx(1205, MY + 2.5 * CE + 11, '=', { size: 34, anchor: 'middle', cls: 'r c-ink' }, matG);
+const uBrL = path(`M${UX - 44} ${MY - 8} L${UX - 54} ${MY - 8} L${UX - 54} ${MY + 5 * CE + 8} L${UX - 44} ${MY + 5 * CE + 8}`, '', matG);
+const uBrR = path(`M${UX + 44} ${MY - 8} L${UX + 54} ${MY - 8} L${UX + 54} ${MY + 5 * CE + 8} L${UX + 44} ${MY + 5 * CE + 8}`, '', matG);
+const fBrL = path(`M${FX - 26} ${MY - 8} L${FX - 36} ${MY - 8} L${FX - 36} ${MY + 5 * CE + 8} L${FX - 26} ${MY + 5 * CE + 8}`, '', matG);
+const fBrR = path(`M${FX + 26} ${MY - 8} L${FX + 36} ${MY - 8} L${FX + 36} ${MY + 5 * CE + 8} L${FX + 26} ${MY + 5 * CE + 8}`, '', matG);
+const uVals = ['0', '0.050', '0.100', '0.150', '0.200'];
+const uTexts = uVals.map((v, i) => Tx(UX, MY + i * CE + 41, v, { size: 24, anchor: 'middle', cls: 'r c-teal' }, matG));
+const uVecG = matG; OBJ.uvec = hU;
+const fTexts = ['0', '0', '0', '0', 'P'].map((v, i) => Tx(FX, MY + i * CE + 41, v, { size: 24, anchor: 'middle', cls: (v === 'P' ? 'm' : 'r') + ' c-ink' }, matG));
+const uUnit = Tx(UX, MY + 5 * CE + 40, 'in mm', { size: 18, anchor: 'middle', cls: 'prose it c-dim' }, matG);
+OBJ.kuf = hEq;
+
+/* ---- 4. plot of displacement along the bar ---- */
+const OX = 1760, OY = 580, SX = 600, SY = 2000;   // 1 m to 600 units, 1 mm to 2000 units
+const px = x => OX + SX * x, py = u => OY - SY * u;
+const plotG = grp('plot', 0, 0); plotG.setAttribute('class', 'c-ink'); plotG.dataset.ask = 'plot';
+const axes = path(`M${OX} ${OY} L${OX + SX + 30} ${OY} M${OX} ${OY} L${OX} ${py(.2) - 40}`, 'thin', plotG);
+const axTicks = [];
+[.05, .1, .15, .2].forEach(u => {
+  axTicks.push(path(`M${OX - 7} ${py(u)} L${OX} ${py(u)}`, 'thin c-dim', plotG));
+  axTicks.push(Tx(OX - 14, py(u) + 7, u.toFixed(2), { size: 18, anchor: 'end', cls: 'r c-dim' }, plotG));
+});
+const axLabX = Tx(OX + SX + 30, OY + 34, 'position along the bar', { size: 19, anchor: 'end', cls: 'prose it c-dim', unit: 'w' }, plotG);
+const axLabY = Tx(OX - 14, py(.2) - 50, 'how far it moves, mm', { size: 19, anchor: 'start', cls: 'prose it c-dim', unit: 'w' }, plotG);
+const exactLine = path(`M${px(0)} ${py(0)} L${px(1)} ${py(.05)}`, 'fat c-amber', plotG);
+const handLine = grp('handline', 0, 0, plotG); handLine.setAttribute('class', 'c-amber'); OBJ.handline = handLine;
+const handLab = Tx(px(1) + 24, py(.05) + 44, '0.050 mm, hand formula', { size: 22, anchor: 'start', cls: 'r c-amber', unit: 'w' }, handLine);
+const ptsG = grp('tipcode', 0, 0, plotG); ptsG.setAttribute('class', 'c-teal anim-col'); ptsG.dataset.ask = 'tip'; OBJ.tipcode = ptsG; OBJ.tip = ptsG;
+const curve = path('', 'fat', ptsG);
+const pts = [0, 1, 2, 3, 4].map(i => { const c = mk('circle', { cx: 0, cy: 0, r: 7, class: 'solid' }, ptsG); reg(c, { o: 0 }); return c; });
+const tipLab = Tx(px(1) - 14, py(.2) - 16, '0.200 mm, your code', { size: 22, anchor: 'end', cls: 'r', unit: 'w' }, ptsG);
+const uClones = uVals.map((v, i) => { const g = grp(null, UX, MY + i * CE + 32, null, { o: 0 }); g.setAttribute('class', 'c-teal'); const t = mk('text', { x: 0, y: 9, 'text-anchor': 'middle', 'font-size': 24, class: 'tx r' }, g); t.textContent = v; return g; });
+const braceG = grp('brace', px(1) + 44, 0, plotG, { o: 1 }); braceG.setAttribute('class', 'c-coral'); OBJ.brace = braceG; braceG.dataset.ask = 'brace';
+const braceP = path(brace(0, py(.2), 0, py(.05), -22), '', braceG);
+const times4 = Tx(34, (py(.2) + py(.05)) / 2 + 12, '× 4', { size: 38, cls: 'r' }, braceG);
+const check = path(`M${px(1) + 18} ${py(.05) - 12} l10 10 l22 -24`, 'fat c-teal', plotG);
+// hand formula, assembled term by term
+const HF = { y: 716 };
+const handG = grp('hand', 0, 0); handG.setAttribute('class', 'c-amber'); handG.dataset.ask = 'hand'; OBJ.hand = handG;
+const hfD = Tx(OX - 10, HF.y + 10, 'δ', { size: 34, cls: 'm' }, handG);
+const hfE1 = Tx(OX + 30, HF.y + 10, '=', { size: 30, cls: 'r' }, handG);
+const hfN1 = Tx(OX + 104, HF.y - 12, 'P L', { size: 30, anchor: 'middle', cls: 'm' }, handG);
+const hfB1 = path(`M${OX + 66} ${HF.y} L${OX + 142} ${HF.y}`, 'thin', handG);
+const hfD1 = Tx(OX + 104, HF.y + 32, 'E A', { size: 30, anchor: 'middle', cls: 'm' }, handG);
+const hfE2 = Tx(OX + 158, HF.y + 10, '=', { size: 30, cls: 'r' }, handG);
+const hfN2 = Tx(OX + 292, HF.y - 12, '1000 × 1', { size: 26, anchor: 'middle', cls: 'r' }, handG);
+const hfB2 = path(`M${OX + 194} ${HF.y} L${OX + 390} ${HF.y}`, 'thin', handG);
+const hfD2 = Tx(OX + 292, HF.y + 32, '2 × 10¹¹ × 10⁻⁴', { size: 26, anchor: 'middle', cls: 'r' }, handG);
+const hfE3 = Tx(OX + 404, HF.y + 10, '=', { size: 30, cls: 'r' }, handG);
+const hfR = Tx(OX + 440, HF.y + 10, '0.050 mm', { size: 32, cls: 'r' }, handG);
+// three guesses, dashed until checked
+const HX = 2600, HYs = [232, 304, 376];
+const hypG = grp('hyps', 0, 0); hypG.dataset.ask = 'hyps'; OBJ.hyps = hypG;
+const hyp = [
+  ['the load is counted twice', 'would give × 2'],
+  ['metres mixed with millimetres', 'would give × 1000'],
+  ['each element uses the wrong length', 'would give × 4']
+].map(([a, b], i) => {
+  const g = grp('hyp' + i, 0, 0, hypG); g.setAttribute('class', 'c-ink anim-col');
+  const qm = grp(null, HX - 22, HYs[i] - 8, g, { o: 0 });
+  mk('circle', { cx: 0, cy: 0, r: 13, class: 'ln thin', 'stroke-dasharray': '3 3' }, qm);
+  const qt = mk('text', { x: 0, y: 7, 'text-anchor': 'middle', 'font-size': 19, class: 'tx r' }, qm); qt.textContent = '?';
+  const ta = Tx(HX, HYs[i], a, { size: 24, cls: 'prose', unit: 'w' }, g);
+  const tb = Tx(HX, HYs[i] + 28, b, { size: 19, cls: 'prose it c-dim', unit: 'w' }, g);
+  const w = textLen(ta);
+  const ud = path(`M${HX} ${HYs[i] + 8} L${HX + w} ${HYs[i] + 8}`, 'thin');
+  g.appendChild(ud); ud.dataset.dash = '.03 .02';
+  const us = path(`M${HX} ${HYs[i] + 8} L${HX + w} ${HYs[i] + 8}`, 'thin', g);
+  const strike = path(`M${HX - 6} ${HYs[i] - 8} L${HX + w + 6} ${HYs[i] - 8}`, 'c-coral', g);
+  return { g, qm, qt, ta, tb, ud, us, strike, w };
+});
+OBJ.hyp3 = hyp[2].g;
+const thread = path(`M${px(1) + 60} ${(py(.2) + py(.05)) / 2 - 30} C ${px(1) - 300} -60, 1400 80, ${BX + 700} ${BY + 34}`, 'thin c-coral');
+thread.dataset.dash = '.006 .008';
+
+/* ---- 5. the code ---- */
+const CX0 = 1770, CLY = [1070, 1112, 1154, 1196], CS = 26;
+const codeG = grp('code', 0, 0); codeG.setAttribute('class', 'c-ink anim-col'); codeG.dataset.ask = 'code'; OBJ.code = codeG;
+const fileLab = Tx(CX0 - 50, 1022, 'bar_fem.py', { size: 22, cls: 'prose it c-dim' }, codeG);
+const sweep = shape('rect', { x: CX0 - 60, y: CLY[0] - 28, width: 720, height: 38, class: 'wash c-faint' }, codeG);
+const l12bg = shape('rect', { x: CX0 - 60, y: CLY[2] - 28, width: 720, height: 38, class: 'wash c-coral', 'fill-opacity': .14 }, codeG);
+const lines = [
+  ['10', 'def element_stiffness(E, A, L, n_el):'],
+  ['11', '    Le = L / n_el'],
+  ['12', '    k = E * A / '],
+  ['13', '    return k * [[1, -1], [-1, 1]]']
+].map(([n, s], i) => ({ n: Tx(CX0 - 14, CLY[i], n, { size: 20, anchor: 'end', cls: 'code c-dim' }, codeG), s: Tx(CX0, CLY[i], s, { size: CS, cls: 'code', unit: 'w' }, codeG) }));
+OBJ.line12 = lines[2].s;
+const CW = textLen(lines[2].s) / '    k = E * A / '.length;
+const LX = CX0 + CW * 16;                       // x of the L glyph on line 12
+const Lglyph = Tx(LX, CLY[2], 'L', { size: CS, cls: 'code c-coral anim-col' }, codeG);
+Lglyph.dataset.ask = 'L'; OBJ.L = Lglyph;
+const LeUnder = path(`M${CX0 + CW * 4} ${CLY[1] + 7} L${CX0 + CW * 6} ${CLY[1] + 7}`, 'c-amber', codeG);
+const note11 = Tx(CX0 + CW * 19, CLY[1], 'defined here, never used', { size: 19, cls: 'prose it c-amber', unit: 'w' }, codeG);
+const LC = { x: LX + CW / 2, y: CLY[2] - 9 };    // centre of the L glyph
+// the unfolded interior of L, authored large and placed tiny inside the glyph
+const UFS = .052;
+const uf = grp('unfold', LC.x, LC.y, null, { o: 0, s: UFS });
+const ufIn = grp(null, 0, -40, uf);
+const ufBar = path(`M-240 -12 L240 -12 L240 12 L-240 12 Z M-120 -12 L-120 12 M0 -12 L0 12 M120 -12 L120 12`, 'c-ink', ufIn);
+const ufWall = path(`M-240 -40 L-240 40`, 'fat c-ink', ufIn);
+const ufLb = grp('Lbrace', 0, 0, ufIn); ufLb.setAttribute('class', 'c-coral'); OBJ.Lbrace = ufLb;
+const ufLbP = path(brace(-240, -24, 240, -24, 18), '', ufLb);
+const ufLbT = Tx(0, -60, 'L = 1 m, the whole bar', { size: 24, anchor: 'middle', cls: 'm', unit: 'w' }, ufLb);
+const ufLeb = grp('Lebrace', 0, 0, ufIn); ufLeb.setAttribute('class', 'c-amber'); OBJ.Lebrace = ufLeb;
+const ufLebP = path(brace(-120, 24, -240, 24, 16), '', ufLeb);
+const ufLebT = Tx(-240, 74, 'Le = L / 4 = 0.25 m, one element', { size: 24, cls: 'm', unit: 'w' }, ufLeb);
+const ufE1 = Tx(-240, 128, 'E A / L = 2 × 10⁷ N/m   what the code uses', { size: 22, cls: 'm c-coral', unit: 'w' }, ufIn);
+const ufE2 = Tx(-240, 166, 'E A / Le = 8 × 10⁷ N/m   what one element has', { size: 22, cls: 'm c-amber', unit: 'w' }, ufIn);
+// the proposal, dashed until approved
+const propG = grp('ghost', 0, 0); propG.setAttribute('class', 'c-amber'); propG.dataset.ask = 'ghost'; OBJ.ghost = propG;
+const ghost = mk('g', {}, propG);
+const ghostT = mk('text', { x: LX + 60, y: CLY[2], 'font-size': CS, class: 'tx code' }, ghost); ghostT.textContent = 'Le';
+mk('rect', { x: LX + 52, y: CLY[2] - 24, width: CW * 2 + 16, height: 34, rx: 5, class: 'ln thin', 'stroke-dasharray': '4 3' }, ghost);
+reg(ghost, { o: 0 });
+const ghostArrow = path(`M${LX + 18} ${CLY[2] - 22} C ${LX + 26} ${CLY[2] - 44}, ${LX + 48} ${CLY[2] - 44}, ${LX + 58} ${CLY[2] - 26}`, 'thin', propG);
+ghostArrow.dataset.dash = '.06 .05';
+const propNote = Tx(LX + 110, CLY[2], 'a one letter change, it waits for your approval', { size: 19, cls: 'prose it c-dim', unit: 'w' }, propG);
+const btnApprove = Tx(CX0 + CW * 4, CLY[3] + 58, 'approve', { size: 22, cls: 'prose c-amber', unit: 'w' });
+const btnNot = Tx(CX0 + CW * 4 + 130, CLY[3] + 58, 'not yet', { size: 22, cls: 'prose c-dim', unit: 'w' });
+const btnU1 = path(`M${CX0 + CW * 4} ${CLY[3] + 66} l78 0`, 'thin c-amber');
+const btnU2 = path(`M${CX0 + CW * 4 + 130} ${CLY[3] + 66} l70 0`, 'thin c-dim');
+btnApprove.classList.add('btn'); btnNot.classList.add('btn'); btnApprove.id = 'approve'; btnNot.id = 'notyet'; OBJ.approve = btnApprove;
+// remaining uncertainty after the rerun
+const cavG = grp('caveat', 0, 0); cavG.setAttribute('class', 'c-ink'); cavG.dataset.ask = 'caveat'; OBJ.caveat = cavG;
+const cavQ = grp(null, OX - 2, 800, cavG, { o: 0 });
+mk('circle', { cx: 0, cy: -8, r: 13, class: 'ln thin', 'stroke-dasharray': '3 3' }, cavQ);
+const cq = mk('text', { x: 0, y: -1, 'text-anchor': 'middle', 'font-size': 19, class: 'tx r' }, cavQ); cq.textContent = '?';
+const cavT = Tx(OX + 22, 800, 'only one load case is checked, a load spread along the bar is still untested', { size: 21, cls: 'prose it', unit: 'w' }, cavG);
+const cavU = path(`M${OX + 22} 808 L${OX + 22 + textLen(cavT)} 808`, 'thin', cavG); cavU.dataset.dash = '.012 .009';
+
+/* ---- 6. Santiago points at the matrix ---- */
+const ring = path(`M${MX + 140 + 220} ${MY + 165} A 220 200 0 1 1 ${MX + 140 + 219.9} ${MY + 165 - 3}`, 'c-plum');
+const sQ2 = Tx(MX + 160, MY + 5 * CE + 112, 'why does this make it four times too soft?', { size: 30, anchor: 'middle', cls: 'prose it c-plum', unit: 'w' });
+
+/* ---- 7. springs in a row ---- */
+const chainA = grp('chainA', 0, 0); chainA.setAttribute('class', 'c-coral'); chainA.dataset.ask = 'chainA'; OBJ.chainA = chainA;
+const chainB = grp('chainB', 0, 0); chainB.setAttribute('class', 'c-amber'); chainB.dataset.ask = 'chainB'; OBJ.chainB = chainB;
+const YB = 450;
+const sprA = [0, 1, 2, 3].map(i => path(springD(BX + i * 200, BX + (i + 1) * 200, BY, 6, 15), '', chainA));
+const sprB = [0, 1, 2, 3].map(i => path(springD(BX + i * 200, BX + (i + 1) * 200, YB, 6, 9), 'fat', chainB));
+const nodA = [1, 2, 3, 4].map(i => shape('circle', { cx: 0, cy: BY, r: 6, class: 'solid' }, chainA));
+const nodB = [1, 2, 3, 4].map(i => shape('circle', { cx: 0, cy: YB, r: 6, class: 'solid' }, chainB));
+const wallB = path(`M${BX} ${YB - 50} L${BX} ${YB + 50}`, 'fat c-ink');
+const wallBH = shape('rect', { x: BX - 26, y: YB - 50, width: 26, height: 100, fill: 'url(#hatch)', class: 'c-dim' });
+const loadB = arrowGroup(BX + BL + 12, YB, 130, 'c-ink');
+const labA = Tx(BX, BY + 66, 'your code, each spring k = E A / L, so the row has K = E A / 4L, four times too soft', { size: 22, cls: 'm', unit: 'w' }, chainA);
+const labB = Tx(BX, YB + 52, 'with Le, each spring k = E A / Le = 4 E A / L, so the row has K = E A / L', { size: 22, cls: 'm', unit: 'w' }, chainB);
+const serG = grp('series', 0, 0); serG.setAttribute('class', 'c-ink'); OBJ.series = serG;
+const serTerms = [];
+{
+  const y = 140, parts = [['1 / K', 'ink'], ['=', 'ink'], ['1 / k', 'teal'], ['+', 'ink'], ['1 / k', 'teal'], ['+', 'ink'], ['1 / k', 'teal'], ['+', 'ink'], ['1 / k', 'teal'], ['=', 'ink'], ['4 / k', 'coral']];
+  let x = 470;
+  parts.forEach(([s, c]) => { const t = Tx(x, y, s, { size: 34, cls: 'm c-' + c }, serG); serTerms.push(t); x += textLen(t) + 22; });
+}
+const serNote = Tx(800, 184, 'the same pull goes through every spring, so their stretches add', { size: 20, anchor: 'middle', cls: 'prose it c-dim', unit: 'w' }, serG);
+
+/* ---- 8. the whole board, trail of what Claude did ---- */
+const STA = [[230, 20, 'reading'], [130, 300, 'reading'], [1420, 690, 'testing'], [2150, 80, 'testing'], [2680, 150, 'planning'], [1560, 1010, 'reading'], [2330, 1260, 'waiting'], [1560, 1160, 'editing'], [2450, 430, 'testing'], [130, 450, 'explaining']];
+function catmull(P) { let d = `M${P[0][0]} ${P[0][1]}`; for (let i = 0; i < P.length - 1; i++) { const p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(P.length - 1, i + 2)]; d += ` C ${p1[0] + (p2[0] - p0[0]) / 6} ${p1[1] + (p2[1] - p0[1]) / 6}, ${p2[0] - (p3[0] - p1[0]) / 6} ${p2[1] - (p3[1] - p1[1]) / 6}, ${p2[0]} ${p2[1]}`; } return d; }
+const trail = path(catmull(STA), 'thin c-dim', null, { o: 0, d: 0 }); trail.style.strokeWidth = 1;
+trail.dataset.dash = '.004 .006';
+const stations = STA.map(([x, y, m]) => { const g = grp(null, x, y, null, { o: 0, s: 2 }); g.setAttribute('class', 'c-ink'); g.appendChild(modeGlyph(m)); const t = mk('text', { x: 18, y: 6, 'font-size': 15, class: 'tx prose it c-dim' }, g); t.textContent = m; return g; });
+const legG = grp('legend', 0, 0); legG.setAttribute('class', 'c-ink');
+const legDash = path('M 160 1250 L 320 1250', 'fat'); legDash.dataset.dash = '.06 .05'; legG.appendChild(legDash);
+const legDashT = Tx(345, 1262, 'dashed, not yet checked', { size: 34, cls: 'prose it', unit: 'w' }, legG);
+const legSolid = path('M 160 1320 L 320 1320', 'fat', legG);
+const legSolidT = Tx(345, 1332, 'solid, checked', { size: 34, cls: 'prose it', unit: 'w' }, legG);
+OBJ.legendDash = legDash; OBJ.legendSolid = legSolid; OBJ.board = world;
+
+/* ---- the pen, Claude's hand on the board, and Santiago's pointer ---- */
+function modeGlyph(m) {
+  const g = document.createElementNS(NS, 'g');
+  const add = (tag, a) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); g.appendChild(e); return e; };
+  if (m === 'reading') { add('circle', { cx: -2, cy: -2, r: 7, class: 'ln thin' }); add('path', { d: 'M3 3 L9 9', class: 'ln' }); }
+  else if (m === 'planning') { add('circle', { cx: 0, cy: 0, r: 8, class: 'ln thin', 'stroke-dasharray': '2.5 2.5' }); add('circle', { cx: 0, cy: 0, r: 2, class: 'solid' }); }
+  else if (m === 'editing') { add('path', { d: 'M-7 8 L-4 -1 L6 -10 L10 -6 L1 4 Z', class: 'ln thin' }); add('path', { d: 'M-7 8 L-3 3', class: 'ln thin' }); }
+  else if (m === 'testing') { add('circle', { cx: 0, cy: 0, r: 8, class: 'ln thin' }); add('path', { d: 'M0 0 L0 -6 M0 0 L4 3', class: 'ln thin' }); }
+  else if (m === 'waiting') { add('path', { d: 'M-6 -8 L6 -8 L-6 8 L6 8 Z', class: 'ln thin' }); }
+  else { add('circle', { cx: 0, cy: 0, r: 8, class: 'ln thin' }); add('circle', { cx: 0, cy: 0, r: 3, class: 'solid' }); }
+  return g;
+}
+const MODES = ['reading', 'planning', 'editing', 'testing', 'waiting', 'listening', 'explaining'];
+const pen = mk('g', {}, hud); pen.setAttribute('class', 'c-ink anim-col');
+const penHalo = mk('circle', { cx: 0, cy: 0, r: 17, class: 'wash c-faint' }, pen);
+const penGlyphs = {};
+MODES.forEach(m => { const gg = modeGlyph(m === 'listening' ? 'waiting' : m); pen.appendChild(gg); penGlyphs[m] = gg; });
+const penWord = mk('text', { x: 22, y: 5, 'font-size': 14, class: 'tx prose it c-dim' }, pen);
+const pointer = mk('g', {}, hud); pointer.setAttribute('class', 'c-plum');
+mk('path', { d: 'M0 0 L0 26 L7 20 L12 31 L17 29 L12 18 L21 18 Z', class: 'solid' }, pointer);
+const pointerLab = mk('text', { x: 24, y: 40, 'font-size': 14, class: 'tx prose it' }, pointer); pointerLab.textContent = 'Santiago';
+const tap = mk('circle', { cx: 0, cy: 0, r: 18, class: 'ln thin' }, pointer); tap.style.opacity = 0;
+
+// pen keyframes, world positions with mode and what it is working on
+const PEN = [
+  [0, 520, 0, 'reading', 'your question'], [4.8, 840, 200, 'reading', 'bar_fem.py'],
+  [8.5, BX, BY - 70, 'reading', 'the model setup'], [9.4, BX + 820, BY - 30, 'reading', 'the model setup'], [12.5, BX + 560, BY - 135, 'reading', 'the model setup'],
+  [15, BX + 100, BY + 80, 'reading', 'how the bar is cut'], [17.4, BX + 700, BY + 80, 'reading', 'how the bar is cut'],
+  [19, MX + 60, MY - 50, 'reading', 'the assembly loop'], [24, MX + 250, MY + 230, 'reading', 'the assembly loop'],
+  [27, UX, MY - 70, 'testing', 'running your code as written'],
+  [32, px(.8), py(.2) - 40, 'testing', 'plotting the result'],
+  [37.6, OX + 60, HF.y - 60, 'testing', 'the hand formula'], [41, px(1) + 30, py(.05) - 30, 'testing', 'comparing the two'],
+  [43.5, HX + 120, HYs[0] - 70, 'planning', 'three guesses'], [45.2, HX + 260, HYs[0] - 70, 'planning', 'three guesses'],
+  [50.5, CX0 - 60, CLY[0] - 30, 'reading', 'element_stiffness'], [52.5, CX0 - 60, CLY[2] - 30, 'reading', 'line 12'],
+  [55.5, LX + 30, CLY[2] - 30, 'reading', 'inside the letter L'], [57.4, LC.x - 13.5, LC.y - 6.5, 'reading', 'inside the letter L'], [63.2, LX + 30, CLY[2] - 30, 'reading', 'line 12'],
+  [63.8, LX + 56, CLY[2] - 48, 'planning', 'drafting a one letter fix'], [67.2, CX0 - 70, CLY[3] + 52, 'waiting', 'your approval'],
+  [71, LX - 10, CLY[2] - 34, 'editing', 'line 12'],
+  [75.5, px(1) - 60, py(.2) - 40, 'testing', 'rerunning the test'], [80.5, OX - 40, 760, 'planning', 'what is still untested'],
+  [87, MX + 160, MY - 90, 'listening', 'your question'],
+  [91.5, BX - 50, BY - 60, 'explaining', 'with springs'], [93.5, 440, 100, 'explaining', 'with springs'], [97.5, BX + BL + 40, BY - 100, 'explaining', 'with springs'], [104, BX + BL + 60, YB - 55, 'explaining', 'with springs'],
+  [108.5, 1150, 1150, 'reading', 'the whole board'], [114, 1150, 1150, 'waiting', 'you, click anything']
+];
+const SURE = [[0, ''], [43.5, 'not sure yet, three guesses open'], [50.5, 'one guess fits the factor 4, not yet checked'], [79, 'checked on this load case'], [91, '']];
+
+// Santiago's pointer, world positions
+const PTR = [[67.6, LX + 260, CLY[3] + 140], [68.1, CX0 + CW * 4 + 38, CLY[3] + 52], [87, MX + 600, MY + 420], [87.5, MX + 200, MY + 150]];
+const PTR_ON = [[67.4, 70.8], [86.8, 92.2]];
+const TAPS = [69.0, 88.4];
+
+/* =====================================================================
+   SCRIPT.  Beats in scene seconds.
+   ===================================================================== */
+// 1 question
+write(qText, .3, 3.6, .7);
+cam(7.8, 1.9, 820, 285, 1.2);
+// 2 bar
+draw(wallLine, 8.4, .8); fade(wallHatch, 8.8, .6);
+draw(barOutline, 9, 1.6); dividers.forEach((d, i) => draw(d, 10.2 + i * .25, .5));
+nodes.forEach((n, i) => at(10.8 + i * .18, .35, p => { S(n, 'o', p); }, 'fade'));
+draw(load.shaft, 11.5, .7); draw(load.head, 12.1, .35); at(11.5, 0, () => S(load.g, 'o', 1));
+write(pLabel, 12, 1);
+draw(dimLine, 12.6, 1); write(dimLabel, 13.1, .9);
+write(matLabel, 13.6, 1.1, .7);
+elRects.forEach((r, i) => fade(r, 15 + i * .8, .5, .2));
+badges.forEach((b, i) => fade(b, 15.1 + i * .8, .5));
+// 3 assembly
+cam(18.4, 2, 840, 560, .95);
+gridLines.forEach((g, i) => draw(g, 19 + i * .06, .7)); draw(brL, 19.2, .8); draw(brR, 19.2, .8);
+write(kPre, 19.6, .8);
+minis.forEach((m, i) => {
+  const t = 19.4 + i * 1.55;
+  fade(m, t, .4);
+  at(t, .3, p => S(elRects[i], 'h', p < 1 ? 1 : 0), 'fade');
+  move(m, t + .45, 1.15, MX + i * CE, MY + i * CE, 1);
+});
+at(25.6, .9, p => { minis.forEach(m => S(m, 'o', 1 - p)); entries.forEach(e => { if (e.v !== '0') S(e.t, 'o', p); }); }, 'fade');
+at(26.2, .8, p => entries.forEach(e => { if (e.v === '0') S(e.t, 'o', p); }), 'fade');
+entries.filter(e => e.v === '2').forEach((e, i) => glow(e.t, 25.9 + i * .25, 1.2));
+write(nodeNote, 26.2, 1.2, .7);
+write(hK, 27, .5); write(hU, 27.35, .5); write(hEq, 27.7, .4); write(hF, 27.95, .5);
+draw(uBrL, 27.4, .6); draw(uBrR, 27.4, .6); draw(fBrL, 27.9, .6); draw(fBrR, 27.9, .6);
+fTexts.forEach((t, i) => write(t, 28.2 + i * .1, .4));
+uTexts.forEach((t, i) => write(t, 28.8 + i * .4, .6));
+write(uUnit, 30.6, .5);
+// to the plot, the numbers fly and become points
+cam(31.4, 2.1, 2080, 420, 1.0);
+draw(axes, 31.8, 1.2); axTicks.forEach((t, i) => (t.tagName === 'path' ? draw(t, 32.4, .4) : write(t, 32.5 + i * .05, .4)));
+write(axLabX, 32.8, .8); write(axLabY, 32.8, .8);
+uClones.forEach((c, i) => {
+  const t = 31.5 + i * .14;
+  at(t, .01, () => S(c, 'o', 1), 'fade');
+  move(c, t, 1.8, px(i * .25), py(i * .05), .5);
+  at(t + 1.6, .3, p => S(c, 'o', 1 - p), 'fade');
+});
+// points and curve, positions are a function of how far the fix has run (fx 0 to 1)
+let FIXP = 0;
+at(0, 0, () => { FIXP = 0; });
+pts.forEach((c, i) => at(33.1 + i * .14, .3, p => S(c, 'o', p), 'fade'));
+at(33.6, 1, p => { S(curve, 'o', 1); S(curve, 'd', RM ? 1 : ease(p)); });
+write(tipLab, 34.6, .9);
+cam(37.4, 1.6, 2080, 470, .95);
+[hfD, hfE1, hfN1].forEach((t, i) => write(t, 37.6 + i * .35, .5)); draw(hfB1, 38.5, .4); write(hfD1, 38.7, .5);
+write(hfE2, 39.4, .3); write(hfN2, 39.6, .6); draw(hfB2, 40.1, .4); write(hfD2, 40.3, .7); write(hfE3, 41.0, .3); write(hfR, 41.2, .7);
+draw(exactLine, 41.4, 1); write(handLab, 42, .8);
+draw(braceP, 42.6, .8); write(times4, 43.1, .6);
+// guesses
+cam(43.6, 1.6, 2470, 380, 1.0);
+hyp.forEach((h, i) => { const t = 44.2 + i * .75; fade(h.qm, t, .4); write(h.ta, t, .7); write(h.tb, t + .3, .6); draw(h.ud, t + .2, .5); });
+hyp.slice(0, 2).forEach((h, i) => { draw(h.strike, 46.7 + i * .35, .4); at(47.2 + i * .35, .5, p => S(h.g, 'o', lerp(1, .32, p)), 'fade'); });
+glow(hyp[2].g, 47.4, 1.6);
+cam(47.9, 2, 1600, 430, .52);
+draw(thread, 48.6, 1.2); at(50.6, .6, p => S(thread, 'o', 1 - p), 'fade');
+badges.forEach((b, i) => glow(b, 49.1 + i * .3, .7));
+// 4 the code
+cam(50.6, 1.9, 2040, 1140, 1.45);
+write(fileLab, 51, .6); lines.forEach((l, i) => { write(l.n, 51.1 + i * .3, .3); write(l.s, 51.1 + i * .3, .7, .6); });
+write(Lglyph, 52.1, .3);
+at(51.3, 2.4, p => { S(sweep, 'o', p < 1 ? .9 : 0); S(sweep, 'y', 0); }, 'fade');
+at(51.3, 2.4, p => sweep.setAttribute('y', CLY[0] - 28 + (CLY[2] - CLY[0]) * Math.min(1, ease(p) * 1.1)));
+fade(l12bg, 53.6, .5);
+draw(LeUnder, 54, .5); write(note11, 54.3, .8);
+// zoom into L, the zoom is the unfolding
+cam(55.6, 1.4, LC.x + 40, LC.y + 4, 5);
+cam(57.0, 2.2, LC.x, LC.y - 1, 40);
+at(57.6, 1.2, p => { S(uf, 'o', p); S(Lglyph, 'o', lerp(1, .1, p)); S(l12bg, 'o', 1 - p); }, 'fade');
+draw(ufWall, 58.4, .5); draw(ufBar, 58.5, 1);
+draw(ufLbP, 59.3, .7); write(ufLbT, 59.6, .8); tint(dimG, 59.3, C.coral);
+draw(ufLebP, 60.3, .7); write(ufLebT, 60.6, .9);
+write(ufE1, 61.4, .9); write(ufE2, 62.2, .9);
+cam(63.2, 1.6, 2080, 1160, 1.4);
+at(63.3, .7, p => { S(uf, 'o', 1 - p); S(Lglyph, 'o', lerp(.1, 1, p)); S(l12bg, 'o', p); }, 'fade');
+// 5 the proposal
+at(64.3, 1, p => S(ghost, 'o', p), 'fade'); draw(ghostArrow, 64.5, .6);
+write(propNote, 65.4, 1);
+write(btnApprove, 66.4, .6); write(btnNot, 66.7, .6); draw(btnU1, 66.6, .4); draw(btnU2, 66.9, .4);
+// approval arrives at 69, then the edit
+at(70.8, .5, p => { [btnApprove, btnNot, btnU1, btnU2].forEach(b => S(b, 'o', 1 - p)); }, 'fade');
+at(71.4, .5, p => { S(ghost, 'o', 1 - p); S(ghostArrow, 'o', 1 - p); }, 'fade');
+settext(Lglyph, 72, 'Le'); tint(Lglyph, 72, C.amber);
+tint(l12bg, 72, C.amber);
+settext(note11, 72.4, 'now used in line 12'); tint(note11, 72.4, C.teal);
+at(73.2, .6, p => S(propNote, 'o', 1 - p), 'fade');
+// 6 rerun
+cam(75.4, 1.7, 2220, 440, .93);
+cam(80.8, 1.2, 2220, 500, .93);
+at(76.6, 2.6, p => { FIXP = p; }, 'move');
+at(77.2, 1.2, p => { S(braceG, 'o', 1 - p); }, 'fade');
+settext(tipLab, 78.4, '0.050 mm, your code now');
+['0', '0.0125', '0.0250', '0.0375', '0.0500'].forEach((v, i) => settext(uTexts[i], 78.6, v));
+at(78.4, .8, p => { S(tipLab, 'x', 0); S(tipLab, 'y', lerp(0, py(.05) - py(.2) - 4, ease(p))); });
+draw(check, 79.2, .6);
+at(79.2, .6, p => { S(hyp[2].us, 'o', 1); S(hyp[2].us, 'd', p); S(hyp[2].ud, 'o', 1 - p); }, 'fade');
+settext(hyp[2].qt, 79.4, '✓');
+fade(cavQ, 81, .4); write(cavT, 81.1, 1.4); draw(cavU, 81.6, 1);
+// 7 Santiago asks
+cam(86.8, 1.7, 860, 760, 1.25);
+at(88.4, .9, p => { S(ring, 'o', 1); S(ring, 'd', RM ? 1 : ease(p)); });
+write(sQ2, 88.8, 1.6, .7);
+cam(91.2, 1.9, 850, 300, 1.05);
+at(91.6, 1, p => { elRects.forEach(r => S(r, 'o', lerp(.2, 0, p))); S(barOutline, 'o', 1 - p); dividers.forEach(d => S(d, 'o', 1 - p)); nodes.slice(1).forEach(n => S(n, 'o', 1 - p)); badges.forEach(b => S(b, 'o', 1 - p)); S(matLabel, 'o', 1 - p); S(dimG, 'o', 1 - p); S(ring, 'o', 1 - p); }, 'fade');
+sprA.forEach((s, i) => draw(s, 91.9 + i * .3, .9));
+at(91.6, 1, p => { S(matG, 'o', lerp(1, .12, p)); S(sQ2, 'o', 1 - p * .6); S(dimG, 'o', 0); }, 'fade');
+at(108.4, 1.2, p => { S(matG, 'o', lerp(.12, 1, p)); }, 'fade');
+at(92, .1, p => nodA.forEach(n => S(n, 'o', p)), 'fade');
+serTerms.forEach((t, i) => write(t, 93.4 + i * .28, .5));
+[2, 4, 6, 8].forEach((k, i) => glow(sprA[i], 93.4 + k * .28, .9));
+write(serNote, 96.6, 1.2, .7);
+write(labA, 98, 1.6, .7);
+let EXTA = 0, EXTB = 0;
+at(99.6, 2.2, p => { EXTA = 120 * p; });
+glow(serTerms[10], 101.8, 1.5);
+draw(wallB, 104, .5); fade(wallBH, 104.2, .4);
+sprB.forEach((s, i) => draw(s, 104.3 + i * .25, .8));
+at(104.4, .1, p => nodB.forEach(n => S(n, 'o', p)), 'fade');
+draw(loadB.shaft, 105, .5); draw(loadB.head, 105.4, .3); at(105, 0, () => S(loadB.g, 'o', 1));
+write(labB, 105.3, 1.6, .7);
+at(106.2, 1.6, p => { EXTB = 30 * p; });
+// 8 whole board
+cam(108.4, 2.4, 1480, 640, .47);
+draw(trail, 109.2, 3); at(109.2, .1, () => S(trail, 'o', .55), 'fade');
+stations.forEach((s, i) => fade(s, 109.4 + i * .3, .4));
+draw(legDash, 110.6, .6); write(legDashT, 110.9, .8); draw(legSolid, 111.6, .6); write(legSolidT, 111.9, .8);
+fade(matHit, 19, .1);
+BEATS.sort((a, b) => a.t0 - b.t0);
+OBJ.pen = pen;
+Object.values(OBJ).forEach(e => { if (e !== world && !BASE.has(e)) reg(e, {}); });
+
+/* per frame dependent geometry, the points, the curve, the springs */
+function geometry() {
+  const exact = i => i * .0125, buggy = i => i * .05;
+  const ps = pts.map((c, i) => {
+    const pi = clamp(FIXP * 1.6 - i * .15);
+    const u = lerp(buggy(i), exact(i), RM ? (FIXP > 0 ? 1 : 0) : ease(pi));
+    return [px(i * .25), py(u)];
+  });
+  pts.forEach((c, i) => { c.setAttribute('cx', ps[i][0]); c.setAttribute('cy', ps[i][1]); });
+  S(curve, 'dp', 'M' + ps.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' L'));
+  S(ptsG, 'col', FIXP >= 1 ? C.teal : C.teal);
+  // springs stretch equally, each takes a quarter of the extension
+  const ea = RM ? (EXTA > 0 ? 120 : 0) : EXTA, eb = RM ? (EXTB > 0 ? 30 : 0) : EXTB;
+  sprA.forEach((s, i) => S(s, 'dp', springD(BX + i * (200 + ea / 4), BX + (i + 1) * (200 + ea / 4), BY, 6, 15)));
+  nodA.forEach((n, i) => n.setAttribute('cx', BX + (i + 1) * (200 + ea / 4)));
+  sprB.forEach((s, i) => S(s, 'dp', springD(BX + i * (200 + eb / 4), BX + (i + 1) * (200 + eb / 4), YB, 6, 9)));
+  nodB.forEach((n, i) => n.setAttribute('cx', BX + (i + 1) * (200 + eb / 4)));
+  if (G(load.g, 'o', 0) > 0) S(load.g, 'x', BX + BL + 12 + ea);
+  S(loadB.g, 'x', BX + BL + 12 + eb);
+  S(tipLab, 'x', G(tipLab, 'x', 0));
+}
+reg(tipLab, { x: 0, y: 0 });
+reg(load.g, { x: BX + BL + 12, y: BY, o: 0 });
+// the P label rides with the load
+reg(pLabel, { x: 0, y: 0 });
+
+/* =====================================================================
+   KARAOKE.  {words|target|colour}.  Target names an object on the board.
+   ===================================================================== */
+const LINES = [
+  [.5, 4.4, 's', 'Why does my bar code give the wrong {tip displacement|question|plum}?'],
+  [4.8, 8.4, 'c', 'Let me read your code and draw the problem first.'],
+  [9, 14.5, 'c', 'A {bar|bar|ink} one metre long, fixed at the {wall|wall|ink}, pulled at the tip by {P|load|ink}, a thousand newtons.'],
+  [15, 18.5, 'c', 'Your code cuts it into {four elements|elements|teal}.'],
+  [19, 26.4, 'c', 'Each element is a small spring with a {two by two stiffness|minis|teal}. Assembly stacks them along the diagonal, so {shared nodes add up|overlaps|teal}.'],
+  [27, 31.6, 'c', 'Now I solve {K u = F|kuf|teal} and get the {displacements|uvec|teal} your code gets.'],
+  [32.2, 36.8, 'c', 'Plotted along the bar, the {tip|tipcode|teal} reaches {0.200 mm|tipcode|teal}.'],
+  [37.4, 43.2, 'c', 'The {hand formula|hand|amber} P L over E A says {0.050 mm|handline|amber}. That is {four times less|brace|coral}.'],
+  [43.6, 50.2, 'c', 'I am {not sure yet|hyps|unsure} why. Of three guesses only {one|hyp3|ink} predicts exactly four, because there are {four elements|elements|teal}.'],
+  [50.6, 55.2, 'c', 'So I read {element_stiffness|code|ink} and find {line 12|line12|coral}.'],
+  [55.6, 63, 'c', 'It divides by {L|Lbrace|coral}, the whole bar. It should divide by {Le|Lebrace|amber}, one element, a quarter as long.'],
+  [64, 68.4, 'c', 'I propose a {one letter fix|ghost|amber}. Nothing changes until {you approve|approve|plum}.'],
+  [69.1, 70.6, 's', 'Approved.'],
+  [71, 75, 'c', 'Editing {line 12|line12|amber}. L becomes Le.'],
+  [75.6, 80.4, 'c', 'Rerunning. The {tip|tipcode|teal} falls from 0.200 to {0.050 mm|handline|amber}.'],
+  [81, 86.4, 'c', 'It matches the {hand formula|hand|amber}. But I only checked {one load case|caveat|unsure}, so that stays dashed.'],
+  [87, 91, 's', 'Why does {this|matrix|plum} make it four times too soft?'],
+  [91.5, 97.2, 'c', 'Think of each element as a {spring|chainA|teal}. In a row they carry the same pull, so their {stretches add|series|teal}.'],
+  [97.6, 103.6, 'c', 'Your code gave each spring the stiffness of the {whole bar|chainA|coral}, so the row stretched {four times too far|chainA|coral}.'],
+  [104, 108.2, 'c', 'With {Le|chainB|amber} each spring is four times stiffer, and the row behaves like the bar.'],
+  [108.6, 113.6, 'c', 'Here is the whole board. {Dashed|legendDash|ink} means not yet checked, {solid|legendSolid|ink} means checked.'],
+  [114, 119, 'c', 'The {pen|pen|ink} shows what I am doing. {Click anything|board|plum} to point at it and ask.']
+];
+function parseLine(src) {
+  const words = []; const re = /\{([^}|]+)\|([^}|]+)\|([^}]+)\}|(\S+)/g; let m;
+  while ((m = re.exec(src))) {
+    if (m[4] && /^[.,?!]+$/.test(m[4]) && words.length) words[words.length - 1].w += m[4];
+    else if (m[4]) words.push({ w: m[4] });
+    else m[1].split(' ').forEach(w => words.push({ w, link: m[2], col: m[3] }));
+  }
+  const tot = words.reduce((a, w) => a + w.w.length + 1, 0); let acc = 0;
+  words.forEach(w => { w.f = acc / tot; acc += w.w.length + 1; });
+  return words;
+}
+const LX_ = LINES.map(([t0, t1, who, src]) => ({ t0, t1, who, words: parseLine(src) }));
+const curEl = document.getElementById('cur'), prevEl = document.getElementById('prev');
+let shownLine = null, shownPrev = null;
+function lineDom(line, el, dim) {
+  el.innerHTML = '';
+  const who = document.createElement('span'); who.className = 'who' + (line.who === 's' ? ' s' : ''); who.textContent = line.who === 's' ? 'Santiago' : 'Claude';
+  el.appendChild(who);
+  line.spans = line.words.map((w, i) => {
+    const s = document.createElement('span'); s.className = 'w' + (line.who === 's' ? ' s-line' : '');
+    s.textContent = w.w; if (w.col === 'unsure') s.classList.add('unsure');
+    if (w.link) { s.classList.add('link'); s.dataset.link = w.link; }
+    el.appendChild(s); if (i < line.words.length - 1) el.appendChild(document.createTextNode(' '));
+    return s;
+  });
+}
+function karaoke(lines, t) {
+  let idx = -1;
+  for (let i = 0; i < lines.length; i++) if (lines[i].t0 <= t) idx = i;
+  const line = idx >= 0 && t <= lines[idx].t1 + 1.8 ? lines[idx] : null;
+  const prev = idx >= 1 ? lines[idx - (line ? 1 : 0)] : null;
+  if (line !== shownLine) { shownLine = line; if (line) lineDom(line, curEl); else curEl.innerHTML = ''; }
+  if (prev !== shownPrev) { shownPrev = prev; prevEl.textContent = prev ? prev.words.map(w => w.w).join(' ') : ''; prevEl.dataset.t = prev ? prev.t0 : ''; }
+  let active = null;
+  if (line) {
+    const span = (line.t1 - line.t0) * .9;
+    line.words.forEach((w, i) => {
+      const tw = line.t0 + w.f * span, s = line.spans[i];
+      const state = t < tw ? 'fut' : (i === line.words.length - 1 || t < line.t0 + line.words[i + 1].f * span ? 'act' : 'past');
+      if (s.dataset.state !== state) { s.dataset.state = state; s.classList.remove('fut', 'past', 'act'); s.classList.add(state); }
+      const colKey = w.col && w.col !== 'unsure' ? w.col : (line.who === 's' ? 'plum' : 'ink');
+      const want = (state !== 'fut' && w.link) || state === 'act' ? C[colKey] : '';
+      if (s.style.color !== want) s.style.color = want;
+      if (w.link && t >= tw && t < tw + 2.6) active = w.link;
+    });
+  }
+  return active;
+}
+
+/* =====================================================================
+   RENDER
+   ===================================================================== */
+const svg = document.getElementById('stage');
+let T = 0, playing = !Q.has('paused'), lastNow = performance.now();
+let asking = null, camBlend = 0, camOverride = null;
+function render(t) {
+  F = new Map();
+  for (const [e, b] of BASE) F.set(e, Object.assign({}, b));
+  EXTA = 0; EXTB = 0; FIXP = 0;
+  for (const b of BEATS) {
+    if (t < b.t0) break;
+    let p = b.t1 > b.t0 ? clamp((t - b.t0) / (b.t1 - b.t0)) : 1;
+    if (RM && b.kind !== 'fade') p = p > 0 ? 1 : 0;
+    b.fn(p);
+  }
+  geometry();
+  // the P label follows the load arrow
+  S(pLabel, 'x', G(load.g, 'x', BX + BL + 12) - (BX + BL + 12));
+  // karaoke, and the object named by the active words glows
+  const link = asking ? asking.link : karaoke(LX_, t);
+  if (link && OBJ[link] && OBJ[link] !== world) S(OBJ[link], 'h', 1);
+  commit();
+  // camera
+  let c = camAt(t);
+  if (camOverride && camBlend > 0) { c = camInterp(c, camOverride, camBlend); }
+  const z = c.z;
+  world.setAttribute('transform', `translate(800 ${CY0}) scale(${z.toFixed(5)}) translate(${(-c.x).toFixed(2)} ${(-c.y).toFixed(2)})`);
+  grid.style.opacity = clamp(1.4 - z / 3) * 1;
+  CURCAM = c;
+  hudFrame(t, c);
+  uiFrame(t);
+}
+let CURCAM = CAM0;
+const toScreen = (x, y, c) => [800 + (x - c.x) * c.z, CY0 + (y - c.y) * c.z];
+const actMode = document.getElementById('actMode'), actDetail = document.getElementById('actDetail'), actSure = document.getElementById('actSure');
+let lastMode = '';
+function hudFrame(t, c) {
+  // pen moves to the next keyframe shortly after the current keyframe begins
+  let i = 0; while (i + 1 < PEN.length && PEN[i + 1][0] <= t) i++;
+  const a = PEN[Math.max(0, i - 1)], b = PEN[i];
+  const p = RM ? 1 : ease(clamp((t - b[0]) / .9));
+  const wx = i === 0 ? b[1] : lerp(a[1], b[1], p), wy = i === 0 ? b[2] : lerp(a[2], b[2], p);
+  let [sx, sy] = toScreen(wx, wy, c);
+  sx = clamp(sx, 40, 1520); sy = clamp(sy, 70, 760);
+  const mode = asking ? 'listening' : b[3];
+  pen.setAttribute('transform', `translate(${sx.toFixed(1)} ${sy.toFixed(1)})`);
+  if (mode !== lastMode) {
+    MODES.forEach(m => penGlyphs[m].style.display = m === mode ? '' : 'none');
+    pen.style.color = mode === 'listening' ? C.plum : C.ink;
+    penWord.textContent = mode; lastMode = mode;
+    if (!RM && pen.animate) pen.animate([{ opacity: .3 }, { opacity: 1 }], { duration: 350 });
+  }
+  penHalo.setAttribute('r', 15 + (RM ? 0 : 2.5 * Math.sin(t * 3.2)));
+  if (mode === 'planning' && !RM) penGlyphs.planning.setAttribute('transform', `rotate(${(t * 70) % 360})`);
+  if (mode === 'testing' && !RM) penGlyphs.testing.lastChild.setAttribute('transform', `rotate(${(t * 220) % 360})`);
+  actMode.textContent = asking ? 'listening' : mode;
+  actDetail.textContent = asking ? 'to your question about ' + asking.label : b[4];
+  let sure = ''; for (const [st, s] of SURE) if (st <= t) sure = s; actSure.textContent = asking ? '' : sure;
+  // Santiago's pointer
+  const on = !asking && PTR_ON.some(([a0, a1]) => t >= a0 && t <= a1);
+  pointer.style.display = on ? '' : 'none';
+  if (on) {
+    let j = 0; while (j + 1 < PTR.length && PTR[j + 1][0] <= t) j++;
+    const A = PTR[Math.max(0, j - 1)], B = PTR[j];
+    const q = RM ? 1 : ease(clamp((t - B[0]) / .9));
+    const sameLeg = B[0] - A[0] < 3;
+    const [x, y] = toScreen(sameLeg ? lerp(A[1], B[1], q) : B[1], sameLeg ? lerp(A[2], B[2], q) : B[2], c);
+    pointer.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
+    const tp = TAPS.find(tt => t >= tt && t < tt + .6);
+    tap.style.opacity = tp !== undefined ? 1 - (t - tp) / .6 : 0;
+    tap.setAttribute('r', tp !== undefined ? 8 + 30 * (t - tp) : 8);
+  }
+}
+
+/* ---------- controls ---------- */
+const playBtn = document.getElementById('play'), track = document.getElementById('track'), fillEl = document.getElementById('fill'), knob = document.getElementById('knob'), timeEl = document.getElementById('time');
+const CHAPTERS = [[0, 'the question'], [8, 'bar and matrix'], [31.4, 'the gap'], [50.6, 'the line'], [64, 'the fix'], [75.4, 'rerun'], [86.8, 'your question'], [108.4, 'the board']];
+CHAPTERS.forEach(([t, name]) => {
+  const k = document.createElement('div'); k.className = 'tick'; k.style.left = (t / T_END * 100) + '%'; track.appendChild(k);
+  const l = document.createElement('div'); l.className = 'tlab'; l.style.left = (t / T_END * 100) + '%'; l.textContent = name; track.appendChild(l);
+});
+const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+function uiFrame(t) {
+  const f = (t / T_END * 100).toFixed(3) + '%';
+  fillEl.style.width = f; knob.style.left = f;
+  timeEl.textContent = `${fmt(t)} / ${fmt(T_END)}`;
+  const icon = playing && !asking ? '❚❚' : '▶';
+  if (playBtn.textContent !== icon) playBtn.textContent = icon;
+}
+function seek(t) { T = clamp(t, 0, T_END); }
+function togglePlay() { if (asking) { endAsk(); return; } if (T >= T_END) T = 0; playing = !playing; }
+playBtn.onclick = togglePlay;
+let dragging = false;
+const trackT = ev => { const r = track.getBoundingClientRect(); return clamp((ev.clientX - r.left) / r.width) * T_END; };
+track.addEventListener('pointerdown', ev => { dragging = true; track.setPointerCapture(ev.pointerId); if (asking) endAsk(true); seek(trackT(ev)); });
+track.addEventListener('pointermove', ev => { if (dragging) seek(trackT(ev)); });
+track.addEventListener('pointerup', () => { dragging = false; });
+document.addEventListener('keydown', ev => {
+  if (ev.target.tagName === 'INPUT') { if (ev.key === 'Escape') endAsk(); return; }
+  if (ev.key === ' ') { ev.preventDefault(); togglePlay(); }
+  else if (ev.key === 'ArrowRight') seek(T + 5);
+  else if (ev.key === 'ArrowLeft') seek(T - 5);
+  else if (ev.key === 'Escape') endAsk();
+});
+document.getElementById('theme').onclick = ev => { const p = document.body.classList.toggle('paper'); ev.target.textContent = p ? 'ink' : 'paper'; };
+prevEl.onclick = () => { if (prevEl.dataset.t !== '') { seek(+prevEl.dataset.t); } };
+document.getElementById('subs').addEventListener('wheel', ev => { // scroll the lyrics, like rewinding a song
+  ev.preventDefault(); if (asking) return;
+  const i = LX_.findIndex(l => l.t0 > T + .01);
+  const cur = (i === -1 ? LX_.length : i) - 1;
+  const n = clamp(cur + (ev.deltaY > 0 ? 1 : -1), 0, LX_.length - 1);
+  seek(LX_[n].t0); playing = false;
+}, { passive: false });
+curEl.addEventListener('click', ev => { const l = ev.target.dataset && ev.target.dataset.link; if (l && OBJ[l] && OBJ[l] !== world) startAsk(OBJ[l].closest('[data-ask]') ? OBJ[l].closest('[data-ask]').dataset.ask : 'board', OBJ[l]); });
+
+/* =====================================================================
+   POINT AND ASK.  Scripted replies, labelled as such.
+   ===================================================================== */
+const ASK = {
+  question: { label: 'your question', cam: { x: 800, y: 60, z: 1.6 }, qs: [
+    ['What will you do first?', 'Read the code, draw the problem, and compare the result with a {hand formula|hand|amber} I trust.'] ] },
+  bar: { label: 'the bar', cam: { x: 820, y: 320, z: 1.2 }, qs: [
+    ['Why four elements?', 'Four is only how finely your code cuts the bar. For a bar pulled at its end even {one element|bar|teal} gives the exact tip, if its stiffness uses its own length.'],
+    ['What is a node?', 'A {node|nodes|teal} is a point where elements meet. The code solves for how far each node moves.'] ] },
+  elements: { label: 'the four elements', cam: { x: 820, y: 330, z: 1.3 }, qs: [
+    ['What if there were eight?', 'With the bug the tip would move eight times too far, 0.400 mm. The error grows with the {number of elements|elements|teal}, which is how I spotted it.'] ] },
+  load: { label: 'the load', cam: { x: 1250, y: 300, z: 1.4 }, qs: [
+    ['Is the load right?', 'Yes, {P|load|ink} is a thousand newtons at the tip in your input. A doubled load would give a factor of two, not four.'] ] },
+  matrix: { label: 'the stiffness matrix', cam: { x: 860, y: 720, z: 1.2 }, box: { x: MX - 80, y: MY - 20, w: 5 * CE + 110, h: 5 * CE + 40 }, qs: [
+    ['Why are there twos on the diagonal?', 'Each inner node belongs to {two elements|overlaps|teal}, so their stiffness adds there. The two end nodes belong to one element each.'],
+    ['Why four times too soft?', 'Every entry is multiplied by {k|kpre|teal}. With L instead of Le, k is four times too small, so the whole matrix is four times too soft.'] ] },
+  plot: { label: 'the plot', cam: { x: 2080, y: 420, z: 1.0 }, qs: [
+    ['Why a straight line?', 'A bar with a constant section, pulled at the end, stretches evenly. So the {displacement|tipcode|teal} grows linearly along it.'] ] },
+  tip: { label: 'the tip value', cam: { x: 2250, y: 300, z: 1.5 }, qs: [
+    ['Is this really from my code?', 'In this concept the numbers are scripted. In a live session this point would link to the {run|tipcode|teal} that printed it.'],
+    ['What about eight elements?', 'With the bug, eight times too far, 0.400 mm. With the fix, 0.050 mm for any number of {elements|elements|teal}.'] ] },
+  brace: { label: 'the factor four', cam: { x: 2300, y: 400, z: 1.3 }, qs: [
+    ['Could four be a coincidence?', 'It {could|brace|unsure} be. That is why I tested the fix instead of stopping at the match.'] ] },
+  hand: { label: 'the hand formula', cam: { x: 2000, y: 700, z: 1.5 }, qs: [
+    ['When is P L over E A exact?', 'For a straight bar with constant E and A, pulled only at its end. Your case fits, so I use it as the {reference|hand|amber}.'] ] },
+  hyps: { label: 'the three guesses', cam: { x: 2700, y: 330, z: 1.4 }, qs: [
+    ['Why not units?', 'Mixing metres and millimetres gives a factor of a thousand, not four. The {numbers|hyps|ink} rule it out.'] ] },
+  code: { label: 'the code', cam: { x: 2040, y: 1140, z: 1.45 }, qs: [
+    ['Did you read the whole file?', 'In this scripted scene I read {element_stiffness|code|ink} only. A live session would show which files were opened.'] ] },
+  L: { label: 'the letter L', cam: { x: LC.x, y: LC.y, z: 6 }, qs: [
+    ['Why L and not Le?', 'Le is computed on {line 11|code|amber} and never used. It looks like a slip, but that is a {guess|L|unsure}, I cannot see the history.'] ] },
+  ghost: { label: 'the proposed fix', cam: { x: LX + 100, y: CLY[2], z: 2.2 }, qs: [
+    ['What else could break?', 'Anything else that calls element_stiffness with L. I found {one call|code|unsure} in this file. Other files are unread.'] ] },
+  caveat: { label: 'what is untested', cam: { x: 2150, y: 790, z: 1.5 }, qs: [
+    ['What would you test next?', 'A {load spread along the bar|caveat|unsure}, and elements of unequal length. Both would catch a similar slip.'] ] },
+  chainA: { label: 'the soft springs', cam: { x: 850, y: 320, z: 1.2 }, qs: [
+    ['Why do the stretches add?', 'Each spring carries the full pull, so each stretches by P over k. Four of them stretch {four times|chainA|coral} as much as one.'] ] },
+  chainB: { label: 'the stiff springs', cam: { x: 850, y: 470, z: 1.2 }, qs: [
+    ['So shorter means stiffer?', 'Yes. A piece a quarter as long is {four times stiffer|chainB|amber}, so four of them in a row behave like the whole bar.'] ] }
+};
+const askEl = document.getElementById('ask');
+let ringEl = null;
+function worldBBox(el) {
+  const b = el.getBBox(), m = world.getCTM().inverse().multiply(el.getCTM());
+  const pts = [[b.x, b.y], [b.x + b.width, b.y], [b.x, b.y + b.height], [b.x + b.width, b.y + b.height]].map(([x, y]) => { const p = svg.createSVGPoint(); p.x = x; p.y = y; return p.matrixTransform(m); });
+  const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
+  return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
+}
+function startAsk(key, el) {
+  const A = ASK[key] || ASK.bar;
+  asking = { key, label: A.label, link: null, lines: null, t0: 0 };
+  camOverride = { x: A.cam.x, y: A.cam.y + 120 / A.cam.z, z: A.cam.z * .88 }; // leave room for the question row
+  // Santiago's ring, drawn with the Web Animations API
+  if (ringEl) ringEl.remove();
+  const bb = A.box || worldBBox(el), pad = 14 / CURCAM.z;
+  ringEl = mk('ellipse', { cx: bb.x + bb.w / 2, cy: bb.y + bb.h / 2, rx: bb.w / 2 + pad * 2, ry: bb.h / 2 + pad * 2, class: 'ln c-plum', pathLength: 1, 'stroke-dasharray': '1 1' });
+  ringEl.style.strokeWidth = 2.5 / CURCAM.z;
+  if (!RM) ringEl.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 650, easing: 'cubic-bezier(.6,0,.3,1)', fill: 'forwards' });
+  else ringEl.style.strokeDashoffset = 0;
+  askEl.className = 'on';
+  askEl.innerHTML = `<div class="note">You point at ${A.label}. These replies are scripted for this concept.</div>`;
+  const row = document.createElement('div');
+  A.qs.forEach(([q, a]) => { const s = document.createElement('span'); s.className = 'q'; s.tabIndex = 0; s.textContent = q; s.onclick = () => answer(q, a); s.onkeydown = e => { if (e.key === 'Enter') answer(q, a); }; row.appendChild(s); });
+  askEl.appendChild(row);
+  const inp = document.createElement('input'); inp.placeholder = 'or ask in your own words';
+  inp.onkeydown = e => { if (e.key === 'Enter' && inp.value.trim()) answer(inp.value.trim(), matchReply(inp.value, A)); };
+  askEl.appendChild(inp);
+  const back = document.createElement('span'); back.className = 'back'; back.textContent = 'back to the story'; back.onclick = () => endAsk(); askEl.appendChild(back);
+  curEl.innerHTML = ''; prevEl.textContent = ''; shownLine = null; shownPrev = null;
+}
+function matchReply(text, A) {
+  const words = text.toLowerCase().split(/\W+/).filter(w => w.length > 3);
+  let best = null, score = 0;
+  for (const key in ASK) for (const [q, a] of ASK[key].qs) {
+    const hay = (q + ' ' + a).toLowerCase(); const s = words.filter(w => hay.includes(w)).length + (ASK[key] === A ? .5 : 0);
+    if (s > score) { score = s; best = a; }
+  }
+  return score >= 1.5 ? best : 'In this concept the replies are scripted, so I cannot answer that one. Try a {suggested question|board|plum} above.';
+}
+function answer(q, a) {
+  const now = performance.now() / 1000;
+  asking.lines = [{ t0: 0, t1: Math.max(1.2, q.length / 22), who: 's', words: parseLine(q) }];
+  const st = asking.lines[0].t1 + .4;
+  asking.lines.push({ t0: st, t1: st + Math.max(2.5, a.replace(/\{|\}/g, '').length / 17), who: 'c', words: parseLine(a) });
+  asking.t0 = now;
+}
+function endAsk(silent) {
+  if (!asking) return;
+  asking = null; askEl.className = ''; askEl.innerHTML = '';
+  if (ringEl) { const r = ringEl; ringEl = null; if (!RM && r.animate) r.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: 'forwards' }).onfinish = () => r.remove(); else r.remove(); }
+  shownLine = null; shownPrev = null;
+}
+svg.addEventListener('click', ev => {
+  if (ev.target === btnApprove || btnApprove.contains(ev.target)) { if (T < 69) seek(68.9); playing = true; return; }
+  if (ev.target === btnNot || btnNot.contains(ev.target)) { startAsk('ghost', propG); answer('Not yet.', 'Then nothing changes. The {proposal|ghost|unsure} stays dashed until you decide.'); playing = false; return; }
+  const el = ev.target.closest && ev.target.closest('[data-ask]');
+  if (!el) return;
+  startAsk(el.dataset.ask, el);
+});
+
+/* ---------- main loop ---------- */
+function askFrame(now) {
+  if (!asking || !asking.lines) return;
+  const t = now / 1000 - asking.t0;
+  asking.link = karaoke(asking.lines, t);
+}
+function frame(now) {
+  const dt = Math.min(.1, (now - lastNow) / 1000); lastNow = now;
+  if (playing && !asking && !dragging) { T = Math.min(T_END, T + dt); if (T >= T_END) playing = false; }
+  const target = asking ? 1 : 0;
+  camBlend = RM ? target : clamp(camBlend + (target - camBlend) * Math.min(1, dt * 4.5));
+  if (!asking && camBlend < .002) camOverride = null;
+  render(T);
+  askFrame(now);
+  requestAnimationFrame(frame);
+}
+window.__clarity = { seek: t => { seek(t); render(T); }, pause: () => { playing = false; }, play: () => { playing = true; }, state: () => ({ T, playing, asking: !!asking, mode: lastMode }), ask: (k, q) => { const el = document.querySelector(`[data-ask="${k}"]`); startAsk(k, el); const A = ASK[k]; if (q !== undefined) answer(A.qs[q][0], A.qs[q][1]); }, end: () => endAsk(), RM };
+if (Q.has('t')) seek(+Q.get('t'));
+render(T);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+<div class="shell">
+  <header class="masthead"><div class="brand">Clarity<span>HTML template library</span></div><nav aria-label="Page navigation"><a href="#api">Command API</a><span class="pill"><span class="dot"></span>v0.1 · No dependencies</span></nav></header>
+  <section class="intro"><div><div class="eyebrow">A visual vocabulary for shared understanding</div><h1>An explanation, in motion.</h1><p>Six reusable scenes for code, conversation, and computation.<br>Explore them, move through them, and control them with small commands.</p></div><span class="pill">Beamer clarity / Manim rhythm</span></section>
+  <main>
+    <div class="workspace">
+      <aside id="catalog" class="catalog" aria-label="Choose a template"></aside>
+      <section class="preview-column" aria-label="Template preview">
+        <div class="preview-bar"><span id="template-name">Code walkthrough</span><span id="template-id" class="muted">template / walkthrough</span><button id="reset">Reset example</button></div>
+        <div id="scene" class="scene-host"></div>
+        <div class="playback"><button id="previous" aria-label="Previous step">←</button><button id="play" class="primary" aria-pressed="false">Play</button><button id="next" aria-label="Next step">→</button><input id="scrub" type="range" min="0" max="4" value="0" aria-label="Playback step"><span id="count" class="step-count">Step 1 / 5</span></div>
+        <div class="command-dock"><code id="command-preview"></code><button id="run-example">Run command ↗</button></div>
+      </section>
+    </div>
+    <section class="below" aria-label="Library principles">
+      <article><div class="eyebrow">01 / Compose</div><h2>A scene with a purpose.</h2><p>Code, values, diagrams, and explanations share a consistent visual language. Each template is a reusable HTML building block.</p></article>
+      <article><div class="eyebrow">02 / Interact</div><h2>Keep your own pace.</h2><p>Pause, scrub, select, and inspect. Move the objects in Data flow, or scroll back through Living conversation while playback continues.</p></article>
+      <article><div class="eyebrow">03 / Update</div><h2>Send only what changes.</h2><p>Use <code>show</code>, <code>patch</code>, and <code>seek</code>. The browser handles rendering and interaction. These examples make no model calls.</p></article>
+    </section>
+    <section class="api-section" id="api"><div class="eyebrow">For people & agents</div><h2>A small command surface.</h2><div class="api-grid"><div><pre>const scene = Clarity.mount('#target', {
+  template: 'walkthrough',
+  data: { input: 4 }
+});
+
+scene.command({ op: 'seek', step: 2 });
+scene.patch({ input: 7 });
+scene.show('conversation');
+scene.play();
+scene.pause();</pre><p>Steps are zero-based. Data updates are shallow patches. The browser console exposes this preview as <code>window.scene</code>.</p></div><div><label for="command-input" class="small">Try a JSON command</label><textarea id="command-input" spellcheck="false" aria-describedby="command-help"></textarea><p id="command-help">Accepted operations: show, patch, seek, play, pause, reset. Inputs are data; commands are never evaluated as JavaScript.</p><button id="execute-command" class="primary">Apply command</button><output id="command-output" aria-live="polite"></output></div></div><details><summary>What is included, and what is illustrative?</summary><p>The library includes rendering, local interactions, playback, and structured commands. Code traces and comparisons are prepared educational examples. Conversation rewording uses supplied alternatives. Field history uses an analytic scalar field. No backend, AI provider, debugger, or simulation solver is connected. Custom code execution and general equation parsing are outside this first version.</p></details><div class="download-row"><button id="export-template">Download this template as HTML</button><button id="export-data">Download scene state</button></div></section>
+  </main>
+  <footer class="foot"><span>Clarity / reusable HTML explanations</span><span>Local interaction · no network requests · reduced-motion support</span></footer>
+</div>

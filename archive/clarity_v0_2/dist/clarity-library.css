@@ -1,0 +1,177 @@
+/* Clarity v0.2.1. Every rule is scoped under .clarity-root, so the library can be embedded in another page.
+   Look: Beamer and Manim. Light paper, serif headings, thin rules, one teal and one gold accent, no glow. */
+.clarity-root{--cl-paper:#faf8f3;--cl-surface:#fffefa;--cl-ink:#172a3e;--cl-muted:#5f6a72;--cl-rule:#dcddd5;--cl-teal:#1f6f6b;--cl-gold:#9a6418;--cl-gold-soft:#f7e7bd;--cl-red:#a04a41;--cl-green-soft:#e3efe6;--cl-red-soft:#f6e3df;--cl-soft:#eef2ed;
+  --cl-serif:Georgia,'Times New Roman',serif;--cl-sans:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--cl-mono:ui-monospace,Consolas,'SFMono-Regular',monospace;
+  display:flex;flex-direction:column;gap:14px;background:var(--cl-paper);color:var(--cl-ink);font:15px/1.5 var(--cl-sans);min-width:0}
+.clarity-root[hidden]{display:none!important}
+.clarity-root *{box-sizing:border-box}
+.clarity-root button,.clarity-root input,.clarity-root select,.clarity-root textarea{font:inherit;color:inherit}
+.clarity-root button{border:1px solid var(--cl-rule);background:var(--cl-surface);padding:7px 12px;border-radius:6px;cursor:pointer;min-height:36px}
+.clarity-root button:hover:not(:disabled){background:var(--cl-soft)}
+.clarity-root button:disabled{opacity:.45;cursor:default}
+.clarity-root button[aria-pressed="true"]{border-color:var(--cl-teal);background:#e6f0ed}
+.clarity-root .cl-primary{background:var(--cl-ink);color:#fff;border-color:var(--cl-ink)}
+.clarity-root .cl-primary:hover:not(:disabled){background:#2c4358}
+.clarity-root :focus-visible{outline:3px solid var(--cl-gold);outline-offset:2px}
+.clarity-root code,.clarity-root pre,.clarity-root kbd{font-family:var(--cl-mono)}
+.clarity-root kbd{border:1px solid var(--cl-rule);border-bottom-width:2px;border-radius:4px;padding:0 5px;font-size:12px;background:var(--cl-surface)}
+.clarity-root .cl-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.clarity-root .cl-eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:650;color:var(--cl-teal)}
+.clarity-root .cl-muted{color:var(--cl-muted)}.clarity-root .cl-small{font-size:12px}
+.clarity-root .cl-note{font-size:12.5px;color:var(--cl-muted);margin:8px 0 0}
+.clarity-root .cl-error{color:var(--cl-red);font-size:13px;margin:6px 0;padding:4px 8px;border-left:3px solid #e0b4ae;background:var(--cl-red-soft);border-radius:4px}
+.clarity-root .cl-error button{min-height:32px;margin-left:6px;padding:3px 10px}
+.clarity-root .cl-tag{display:inline-block;font:600 10.5px/1.6 var(--cl-mono);letter-spacing:.04em;border:1px solid var(--cl-rule);border-radius:4px;padding:0 5px;margin-right:4px;color:var(--cl-muted);background:var(--cl-surface)}
+.clarity-root .cl-tag-mock{color:#7a4a00;border-color:#d9b26a;background:#fbf1dc}
+.clarity-root .cl-tag-warn{color:var(--cl-red);border-color:#e0b4ae}
+.clarity-root .cl-tag-applied{color:var(--cl-teal);border-color:#a9cbc4}.clarity-root .cl-tag-proposed{color:var(--cl-gold);border-color:#e1c48f}
+/* header */
+.clarity-root .cl-mast{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;border-bottom:1px solid var(--cl-rule);padding-bottom:10px}
+.clarity-root .cl-title{font:normal clamp(24px,2.6vw,34px)/1.15 var(--cl-serif);margin:4px 0 2px;letter-spacing:-.4px}
+.clarity-root .cl-subtitle{font:italic 16px var(--cl-serif);color:var(--cl-muted);margin:0}
+.clarity-root .cl-adapter{max-width:360px;font-size:12.5px;color:var(--cl-muted);margin:0;border-left:3px solid #d9b26a;padding-left:10px}
+/* main grid: conversation | canvas */
+.clarity-root .cl-main{display:grid;grid-template-columns:minmax(280px,0.85fr) minmax(0,2fr);gap:18px;align-items:start;min-width:0}
+.clarity-root .cl-convo{position:sticky;top:8px;display:flex;flex-direction:column;gap:8px;min-width:0;border-right:1px solid var(--cl-rule);padding-right:16px}
+.clarity-root .cl-bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.clarity-root .cl-pos{font:12px var(--cl-mono);color:var(--cl-muted);margin-left:auto}
+.clarity-root .cl-lyrics{height:min(46vh,420px);overflow-y:auto;overscroll-behavior:contain;border-top:1px solid var(--cl-rule);border-bottom:1px solid var(--cl-rule);padding:6px 4px 60px 0}
+.clarity-root .cl-plist{list-style:none;margin:0;padding:0}
+.clarity-root .cl-pbtn{display:block;width:100%;text-align:left;border:0;border-left:3px solid transparent;border-radius:0;background:transparent;font:19px/1.45 var(--cl-serif);color:#6b716d;padding:8px 10px;min-height:0;transition:color .25s,background .25s}
+.clarity-root .cl-p.is-past .cl-pbtn{color:#454d50}
+.clarity-root .cl-p.is-ahead .cl-pbtn{color:#6b716d;font-style:italic}
+.clarity-root .cl-p.is-current .cl-pbtn{color:var(--cl-ink);border-left-color:var(--cl-teal);background:#eef3ec}
+.clarity-root .cl-p.is-reading .cl-pbtn{outline:1px dashed var(--cl-gold);outline-offset:-2px}
+.clarity-root .cl-p.is-you .cl-pbtn{font:italic 16px/1.5 var(--cl-serif);color:var(--cl-teal)}
+.clarity-root .cl-ptags{display:block;margin-bottom:2px}
+.clarity-root .cl-followbar{min-height:38px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px}
+.clarity-root .cl-detail{font-size:13.5px}
+.clarity-root .cl-detail blockquote{font:17px/1.5 var(--cl-serif);color:var(--cl-ink);margin:6px 0 8px;border-left:2px solid var(--cl-gold);padding-left:12px}
+.clarity-root .cl-versions,.clarity-root .cl-rewords,.clarity-root .cl-refs{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0}
+.clarity-root .cl-warnlist{color:var(--cl-red);font-size:12.5px;padding-left:18px;margin:4px 0}
+.clarity-root .cl-chip{display:inline-flex;align-items:center;gap:4px;border:1px solid #b9d2cb;background:#eef5f2;border-radius:14px;padding:2px 10px;font-size:12.5px;min-height:30px}
+.clarity-root .cl-chip button{border:0;background:transparent;padding:0 4px;min-height:0;line-height:1}
+/* canvas */
+.clarity-root .cl-canvas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;min-width:0}
+.clarity-root .cl-card{background:var(--cl-surface);border:1px solid var(--cl-rule);border-radius:10px;padding:12px 16px 14px;min-width:0}
+.clarity-root .cl-card.is-wide{grid-column:1/-1}
+.clarity-root .cl-card.is-focused{border-color:#9fc3bb}
+.clarity-root .cl-card.is-selected{box-shadow:0 0 0 2px var(--cl-gold)}
+.clarity-root .cl-cardhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-bottom:1px solid var(--cl-rule);padding-bottom:6px;margin-bottom:10px}
+.clarity-root .cl-cardtitle{font:20px var(--cl-serif);cursor:pointer;border-radius:4px}
+.clarity-root .cl-cardtitle[aria-pressed="true"]{text-decoration:underline 2px var(--cl-gold);text-underline-offset:4px}
+.clarity-root .cl-id{font:11px var(--cl-mono);color:var(--cl-muted);white-space:nowrap}
+/* code */
+.clarity-root .cl-code{background:#f3f4ef;border:1px solid #e3e5dc;border-radius:7px;padding:6px 0;overflow-x:auto}
+.clarity-root .cl-line{display:flex;align-items:center;gap:8px;font:12.5px/1.75 var(--cl-mono);padding:0 10px;border-left:3px solid transparent;white-space:pre;min-width:max-content}
+.clarity-root .cl-line code{white-space:pre}
+.clarity-root .cl-ln{min-width:22px;text-align:right;color:#5f6763;user-select:none}
+.clarity-root .cl-line.is-selected{background:#fbf3df}
+.clarity-root .cl-line.is-cued{background:var(--cl-gold-soft);border-left-color:var(--cl-gold)}
+.clarity-root .cl-line.is-added{background:var(--cl-green-soft)}
+.clarity-root .cl-sym{cursor:pointer;border-bottom:1px dotted var(--cl-teal);border-radius:2px}
+.clarity-root .cl-sym[aria-pressed="true"]{background:#f3dfa9;border-bottom:2px solid var(--cl-gold)}
+.clarity-root .cl-callout{font:italic 12px var(--cl-serif);color:var(--cl-gold);border:1px solid #e3c88d;border-radius:12px;padding:0 8px;background:var(--cl-surface);white-space:nowrap}
+/* flow */
+.clarity-root .cl-flow{width:100%;height:auto;max-height:250px;display:block;color:#7d958b;touch-action:none}
+.clarity-root .cl-edge{fill:none;stroke:#7d958b;stroke-width:1.5}
+.clarity-root .cl-edge.is-cued{stroke:var(--cl-teal);stroke-width:2.6;stroke-dasharray:7 6;animation:cl-flow 1.4s linear infinite}
+.clarity-root .cl-node{cursor:grab}
+.clarity-root .cl-node rect{fill:#eef3ee;stroke:#6f8f84;stroke-width:1.3}
+.clarity-root .cl-node text{font:15px var(--cl-serif);fill:var(--cl-ink);user-select:none;pointer-events:none}
+.clarity-root .cl-node.is-cued rect{fill:#f9e8c4;stroke:var(--cl-gold);stroke-width:2}
+.clarity-root .cl-node.is-selected rect{stroke:var(--cl-ink);stroke-width:2.4}
+.clarity-root .cl-node:focus{outline:none}.clarity-root .cl-node:focus-visible rect{stroke:var(--cl-gold);stroke-width:3.5}
+.clarity-root .cl-valuecard{border:1px solid #e1c48f;background:#fffaf0;border-radius:7px;padding:8px 12px;margin-top:6px;display:inline-block}
+.clarity-root .cl-valuecard pre{margin:4px 0 0;font-size:12.5px}
+/* history */
+.clarity-root .cl-histlist{list-style:none;padding:0;margin:0 0 10px}
+.clarity-root .cl-hist{display:block;padding:6px 8px;border-radius:6px;cursor:pointer;font-size:13.5px;border:1px solid transparent}
+.clarity-root .cl-hist.is-current{border-color:var(--cl-rule);background:var(--cl-soft)}
+.clarity-root .cl-hist[aria-pressed="true"]{border-color:var(--cl-gold)}
+.clarity-root .cl-diffbox{border:1px solid var(--cl-rule);border-radius:7px;padding:6px 0;overflow-x:auto;margin-top:4px}
+.clarity-root .cl-diff{display:flex;gap:8px;font:12.5px/1.7 var(--cl-mono);padding:0 10px;white-space:pre;min-width:max-content}
+.clarity-root .cl-diff.is-add{background:var(--cl-green-soft)}.clarity-root .cl-diff.is-del{background:var(--cl-red-soft)}
+/* run preview */
+.clarity-root .cl-params{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 18px}
+.clarity-root .cl-param{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;font-size:13px}
+.clarity-root .cl-param label{grid-column:1/-1}
+.clarity-root .cl-param input[type=range]{accent-color:var(--cl-teal);width:100%;min-height:28px}
+.clarity-root .cl-param select{padding:5px;border:1px solid var(--cl-rule);border-radius:5px;background:var(--cl-surface);grid-column:1/-1}
+.clarity-root .cl-param output{font:13px var(--cl-mono);min-width:34px;text-align:right}
+.clarity-root .cl-mat{font:10.5px var(--cl-mono);color:var(--cl-gold);margin-left:6px}
+.clarity-root .cl-actions{margin:10px 0}
+.clarity-root .cl-runview{border-top:1px solid var(--cl-rule);padding-top:10px}
+.clarity-root .cl-runhead{font-size:13px}
+.clarity-root .cl-field{width:100%;max-height:260px;display:block;margin:6px 0;border:1px solid var(--cl-rule);border-radius:6px;background:var(--cl-surface)}
+.clarity-root .cl-scrub{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
+.clarity-root .cl-scrub input{flex:1;min-width:120px;accent-color:var(--cl-teal)}
+.clarity-root .cl-empty{padding:18px 0}
+/* decision */
+.clarity-root .cl-decision h3{font:22px var(--cl-serif);margin:0 0 6px}
+.clarity-root .cl-status{font-size:13.5px;margin:0 0 10px;padding:6px 10px;border-radius:6px;background:var(--cl-soft)}
+.clarity-root .cl-decision.is-pending .cl-status,.clarity-root .cl-decision.is-adjusting .cl-status{background:#fbf1dc;border-left:3px solid var(--cl-gold)}
+.clarity-root .cl-decision.is-invalidated .cl-status,.clarity-root .cl-decision.is-cancelled .cl-status{background:var(--cl-red-soft)}
+.clarity-root .cl-config{border-collapse:collapse;font-size:13px;margin-bottom:10px;min-width:220px}
+.clarity-root .cl-config caption{text-align:left;font-size:12px;color:var(--cl-muted);padding-bottom:4px}
+.clarity-root .cl-config th{text-align:left;font:12.5px var(--cl-mono);color:var(--cl-muted);padding:3px 18px 3px 0;font-weight:400}
+.clarity-root .cl-config td{font:13px var(--cl-mono);padding:3px 0;border-bottom:1px solid #eceee7}
+.clarity-root .cl-config tr.is-changed td{background:#fbf1dc}
+.clarity-root .cl-variants{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.clarity-root .cl-variant{border:1px solid var(--cl-rule);border-radius:7px;padding:8px 12px}
+.clarity-root .cl-est{list-style:none;padding:0;margin:6px 0 0;font-size:13px}
+.clarity-root .cl-est li{margin-bottom:6px}
+.clarity-root .cl-est .is-unknown{color:var(--cl-red);font-style:italic}
+.clarity-root .cl-choices{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 6px}
+.clarity-root .cl-choices button{min-height:44px}
+.clarity-root .cl-dhist{font-size:12.5px;padding-left:18px}
+/* composer: stable, always reachable, kept small */
+.clarity-root .cl-composer{position:sticky;bottom:0;z-index:5;background:var(--cl-paper);border-top:1px solid var(--cl-rule);padding:6px 0 4px}
+.clarity-root .cl-notices:empty{display:none}
+.clarity-root .cl-strip{display:flex;align-items:center;gap:8px;font-size:13px;padding:3px 8px;margin-bottom:4px;border-left:3px solid var(--cl-gold);background:#fbf1dc;border-radius:4px}
+.clarity-root .cl-striptext{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.clarity-root .cl-strip button{min-height:32px;padding:3px 12px}
+.clarity-root .cl-strip.cl-newreplies{border-left-color:var(--cl-teal);background:#eef5f2}
+.clarity-root .cl-compose-row{display:flex;gap:8px;align-items:stretch}
+.clarity-root .cl-compose-row textarea{flex:1;min-width:0;resize:vertical;border:1px solid #c9cbc2;border-radius:7px;padding:8px 10px;background:var(--cl-surface);min-height:40px}
+.clarity-root .cl-meta{display:flex;gap:6px 14px;align-items:center;flex-wrap:wrap;margin-top:4px;font-size:12.5px}
+.clarity-root .cl-attach{display:flex;gap:6px;flex-wrap:wrap;align-items:center;flex:1;min-width:0}
+.clarity-root .cl-suggest{border-style:dashed;background:var(--cl-surface)}
+.clarity-root .cl-outbox summary,.clarity-root .cl-keyhelp summary{cursor:pointer;color:var(--cl-muted);font-size:12px;min-height:30px;display:flex;align-items:center}
+.clarity-root .cl-outbox pre{max-height:180px;overflow:auto;background:#f3f4ef;border-radius:6px;padding:8px;font-size:11.5px}
+.clarity-root .cl-keyhelp p{margin:2px 0 0;font-size:12px;color:var(--cl-muted)}
+.clarity-root .cl-quiet{color:var(--cl-muted);font-size:12px}
+.clarity-root .cl-linkish{min-height:30px;padding:2px 10px;font-size:12.5px}
+.clarity-root .cl-stalelist{color:var(--cl-muted);font-size:12.5px;padding-left:18px;margin:4px 0}
+.clarity-root .cl-cause{font-weight:600}
+.clarity-root .cl-ackrow{margin:0 0 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.clarity-root .cl-ackrow button{min-height:40px;border-color:var(--cl-gold)}
+.clarity-root .cl-rearm{font-size:13px;color:var(--cl-muted);margin:0 0 8px}
+.clarity-root .cl-status:focus{outline:3px solid var(--cl-gold);outline-offset:2px}
+.clarity-root .cl-runcfg{font-size:12.5px;color:var(--cl-ink);margin-top:2px}
+.clarity-root .cl-differs{grid-column:1/-1;font-size:11.5px;color:var(--cl-gold)}
+.clarity-root .cl-param.is-differs input{accent-color:var(--cl-gold)}
+.clarity-root .cl-config thead th{font:600 11.5px var(--cl-sans);color:var(--cl-muted);text-align:left;padding:0 14px 4px 0}
+.clarity-root .cl-config td{padding-right:14px}
+.clarity-root .cl-config td.is-trialdiff{color:var(--cl-teal);font-weight:600}
+/* page-level live region, outside every workspace */
+.clarity-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@keyframes cl-flow{to{stroke-dashoffset:-26}}
+@media (prefers-reduced-motion:reduce){.clarity-root *,.clarity-root *::before,.clarity-root *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+/* narrow screens: stack; the passages keep their own scroll; the composer stays at the bottom */
+@media (max-width:820px){
+  .clarity-root .cl-mast{flex-direction:column;align-items:flex-start}
+  .clarity-root .cl-main{grid-template-columns:minmax(0,1fr)}
+  .clarity-root .cl-convo{position:static;border-right:0;padding-right:0}
+  .clarity-root .cl-lyrics{height:38vh}
+  /* While following, the passages stay at the top and the canvas scrolls under them, so words and the cued object share one screen */
+  .clarity-root .cl-convo.is-following{position:sticky;top:0;z-index:4;background:var(--cl-paper);gap:4px;padding-top:4px;border-bottom:1px solid var(--cl-rule)}
+  .clarity-root .cl-convo.is-following .cl-lyrics{height:max(150px,24vh);padding-bottom:30px}
+  .clarity-root .cl-convo.is-following .cl-detail{display:none}
+  .clarity-root .cl-convo.is-following .cl-followbar{min-height:0}
+  .clarity-root .cl-strip .cl-tag{display:none}
+  .clarity-root .cl-canvas{grid-template-columns:minmax(0,1fr)}
+  .clarity-root .cl-pbtn{font-size:17px}
+  .clarity-root .cl-callout{display:none}
+}
+.clarity-root .cl-drift{font-size:13px;color:var(--cl-red);border-left:3px solid #e0b4ae;padding:4px 10px;margin:0 0 10px}

@@ -1,0 +1,217 @@
+/* Clarity phone view (phone design view of 10 Dec, variant R). Loaded after clarity-space.css.
+ * Under 600 px wide, or under 500 px tall on a touch screen, the workspace is one screen fixed to the window:
+ * a top bar, the stage, the stop strip, a banner when something waits, the narration band and the thumb bar.
+ * No page scroll, no text under 12 px, every target at least 44 by 44 px, pinch zoom of the page is never refused. */
+
+/* ---------------------------------------------------------------- the workspace gives its room to the phone view */
+.clarity-root.sk-phone{min-height:0!important;height:0!important;overflow:visible;padding:0;margin:0;border:0}
+.clarity-root.sk-phone>.cl-mast,.clarity-root.sk-phone>.cl-main,.clarity-root.sk-phone>.cl-composer{display:none}
+.ph{position:fixed;left:0;top:var(--ph-top,0px);width:100%;height:var(--ph-h,100dvh);z-index:50;box-sizing:border-box;
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:48px minmax(0,1fr) auto auto auto auto;
+  grid-template-areas:"top" "stage" "stops" "banner" "band" "thumb";
+  background:var(--cl-page);color:var(--cl-ink);overflow:hidden;font:16px/1.4 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+.ph [hidden]{display:none!important}
+.ph button{font:inherit;color:var(--cl-ink);background:var(--cl-panel);border:1px solid var(--cl-line);border-radius:12px;min-height:44px;min-width:44px;cursor:pointer;touch-action:manipulation}
+.ph button:focus-visible{outline:3px solid var(--cl-focus);outline-offset:2px}
+
+/* ---------------------------------------------------------------- top bar: nothing here is tappable */
+.ph-top{grid-area:top;display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid var(--cl-line);background:var(--cl-panel);min-width:0;padding-top:env(safe-area-inset-top)}
+.ph-title{flex:1 1 auto;min-width:0;font:italic 18px/1.2 var(--cl-serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph-tag{flex:0 0 auto;display:flex}
+.ph-tag .cl-tag{font-size:12px}
+.ph-state{flex:0 0 auto;display:flex;align-items:center;gap:6px;font:600 14px/1.2 system-ui,sans-serif;color:var(--cl-amber);white-space:nowrap}
+.ph-dot{width:11px;height:11px;border-radius:50%;background:currentColor;display:inline-block}
+.ph-top[data-state="listening"] .ph-state{color:var(--cl-purple)}
+.ph-top[data-state="waiting for you"] .ph-state{color:var(--cl-coral)}
+.ph-top[data-state="running"] .ph-state,.ph-top[data-state="reading"] .ph-state{color:var(--cl-teal)}
+.ph-top[data-state="paused"] .ph-state{color:var(--cl-muted)}
+@media (prefers-reduced-motion:no-preference){.ph:not(.is-quiet) .ph-top:not([data-state="paused"]) .ph-dot{animation:ph-pulse 1.6s ease-in-out infinite}}
+@keyframes ph-pulse{50%{opacity:.45}}
+
+/* ---------------------------------------------------------------- the stage: the map, fitted to the place */
+.ph-stage{grid-area:stage;position:relative;min-height:0;overflow:hidden;background:var(--sk-sheet)}
+.ph.is-listening .ph-stage{box-shadow:inset 0 0 0 3px var(--cl-purple)}
+.sk-phone .ph-stage>.sk-space{position:absolute;inset:0;border:0;border-radius:0;overflow:clip;background-color:var(--sk-sheet);
+  background-image:radial-gradient(var(--sk-grid) 1.2px,transparent 1.3px);background-size:28px 28px}
+.sk-phone .sk-map{touch-action:none;cursor:default;scroll-padding:8px}
+.sk-phone .sk-handles,.sk-phone .sk-stops,.sk-phone .sk-top,.sk-phone .sk-panel,.sk-phone .sk-pin,.sk-phone .sk-edge,.sk-phone .sk-tray,.sk-phone .sk-ask,.sk-phone .sk-mini{display:none!important}
+.sk-phone .ph:not(.is-whole) .sk-trail{display:none}
+.sk-phone [data-sk-place][data-ph-off]{visibility:hidden;pointer-events:none}
+.sk-phone [data-sk-place]{outline:0!important}
+.sk-phone [data-sk-place] [data-ph-small]{visibility:hidden}
+.sk-phone [data-sk-place]:not([data-ph-off]):not([data-sk-unreached]) [data-ph-ok]{visibility:visible}
+.sk-phone [data-sk-place] .cl-scrub{display:none}
+.sk-phone .sk-chalkword{font-size:22px}
+.ph-over{position:absolute;inset:0;pointer-events:none;z-index:5}
+.ph-over>*{position:absolute}
+.ph-qcard{left:8px;right:8px;top:8px;background:var(--cl-panel);border:2px solid var(--cl-purple);border-radius:12px;padding:6px 12px 8px;box-shadow:0 6px 18px rgba(29,36,51,.14)}
+.ph-qwho{margin:0;font:700 12px/1.3 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--cl-purple)}
+.ph-qtext{margin:2px 0 0;font:italic 20px/1.25 var(--cl-serif);color:var(--cl-purple);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.ph-runcap{left:8px;top:8px;margin:0;max-width:calc(100% - 16px);font-size:16px;line-height:1.3;background:var(--cl-panel);border-radius:8px;padding:3px 8px;color:var(--cl-ink)}
+.ph-qcard:not([hidden])~.ph-runcap{top:auto;bottom:74px}
+.ph-holdnote{left:8px;top:8px;margin:0;font-size:14px;background:var(--cl-panel);color:var(--cl-ink);border:1px solid var(--cl-line);border-radius:10px;padding:3px 10px}
+.ph.is-listening .ph-qcard{display:none}
+.ph-sel{left:0;top:0;border:3px solid var(--cl-purple);border-radius:8px;box-sizing:border-box}
+.ph-selname{left:0;top:0;margin:0;font:italic 18px/1.2 var(--cl-serif);color:var(--cl-purple);background:color-mix(in srgb,var(--cl-panel) 92%,transparent);border-radius:6px;padding:2px 6px;max-width:70%}
+.ph-chips{left:0;top:0;display:flex;flex-wrap:wrap;gap:8px;max-width:calc(100% - 12px);pointer-events:auto}
+.ph-chips button{border-color:var(--cl-purple);color:var(--cl-purple);font-size:16px;padding:0 14px;box-shadow:0 4px 14px rgba(29,36,51,.16)}
+.ph-pills{right:8px;bottom:8px;display:flex;gap:8px;pointer-events:auto}
+.ph-pill{border-radius:22px!important;padding:0 16px;font-size:16px;box-shadow:0 4px 14px rgba(29,36,51,.16)}
+.ph-run{left:8px;right:8px;bottom:8px;pointer-events:auto;background:color-mix(in srgb,var(--cl-panel) 94%,transparent);border-radius:12px;padding:4px 10px 2px}
+.ph-run:not([hidden])~.ph-pills{bottom:76px}
+.ph-runlabel{margin:0;font-size:14px;color:var(--cl-ink)}
+.ph-runrow{display:flex;align-items:center;gap:10px}
+.ph-range{flex:1 1 auto;min-width:0;height:44px;margin:0;accent-color:var(--cl-teal);-webkit-appearance:none;appearance:none;background:transparent}
+.ph-range::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:var(--cl-line)}
+.ph-range::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:44px;height:44px;margin-top:-18px;border-radius:50%;background:var(--cl-teal);border:6px solid var(--cl-teal-soft);box-sizing:border-box}
+.ph-livepill{border-radius:22px!important;padding:0 14px;color:var(--cl-teal)!important;border-color:var(--cl-teal)!important}
+
+/* ---------------------------------------------------------------- the stop strip */
+.ph-stops{grid-area:stops;display:flex;align-items:center;gap:6px;padding:4px 8px;height:52px;box-sizing:border-box;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;border-top:1px solid var(--cl-line)}
+.ph-stops::-webkit-scrollbar{display:none}
+.ph-stop{flex:0 0 auto;width:44px;height:44px;border-radius:50%!important;padding:0;font:600 16px/1 system-ui,sans-serif;position:relative;border:2px solid var(--cl-line)!important;color:var(--cl-muted)!important;background:var(--cl-panel)}
+.ph-stop.is-done{border-color:var(--cl-amber)!important;color:var(--cl-ink)!important}
+.ph-stop.is-now{background:var(--cl-amber)!important;border-color:var(--cl-amber)!important;color:var(--cl-panel)!important}
+.ph-stop.is-decision.is-open{border-style:dashed!important;border-color:var(--cl-coral)!important;color:var(--cl-coral)!important}
+.ph-stop.is-decision.is-now{background:var(--cl-coral)!important;color:var(--cl-panel)!important;border-style:solid!important}
+.ph-stop.has-ask::after{content:'';position:absolute;right:-1px;top:-1px;width:12px;height:12px;border-radius:50%;background:var(--cl-purple);border:2px solid var(--cl-page)}
+
+/* ---------------------------------------------------------------- the banner, only when something waits */
+.ph-banner{grid-area:banner;display:flex;align-items:center;gap:8px;margin:0 6px 6px;min-height:52px;box-sizing:border-box;padding:4px 6px 4px 10px;border-radius:12px;background:var(--cl-amber-soft);color:var(--cl-ink)}
+.ph-bannertext{flex:1 1 auto;margin:0;font-size:16px;line-height:1.25;min-width:0}
+.ph-banner button{flex:0 0 auto;padding:0 14px;font-weight:600}
+
+/* ---------------------------------------------------------------- the narration band */
+.ph-band{grid-area:band;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:6px;padding:4px 6px 6px;min-height:148px;box-sizing:border-box;touch-action:pan-y}
+.ph-nav{width:44px;height:44px;border-radius:50%!important;padding:0;font-size:24px;line-height:1}
+.ph-text{display:flex;flex-direction:column;min-width:0}
+.ph-text>.sk-subtitle{display:contents}
+.ph-text .sk-subprev{order:1;display:block!important;margin:0;font:16px/1.35 var(--cl-serif);color:var(--cl-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph-speaker{order:2;margin:2px 0 0;font:700 12px/1.3 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--cl-muted)}
+.ph-speaker.is-asking{color:var(--cl-coral)}
+.ph-text .sk-subnow{order:3;margin:0;white-space:normal!important;text-overflow:clip!important;font:21px/1.32 var(--cl-serif);color:var(--cl-ink);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;max-height:calc(21px * 1.32 * 4)}
+.ph-text .sk-subtags{display:none}
+.ph-band.is-asking .sk-subnow{display:none}
+.ph-agentq{order:3;margin:0;font:21px/1.32 var(--cl-serif);color:var(--cl-ink)}
+.ph-pos{order:4;margin:2px 0 0;font-size:13px;color:var(--cl-muted)}
+
+/* ---------------------------------------------------------------- the thumb bar */
+.ph-thumb{grid-area:thumb;display:flex;align-items:center;gap:8px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));min-height:68px;box-sizing:border-box}
+.ph-thumb button{height:52px;font-size:16px;line-height:1.15;padding:0 12px}
+.ph-play{flex:0 0 52px;width:52px;padding:0!important;font-size:18px!important}
+.ph-ask{flex:1 1 auto;background:var(--cl-purple)!important;border-color:var(--cl-purple)!important;color:#fff!important;font-weight:600;border-radius:26px!important}
+html.sk-ink .ph-ask{color:#121821!important}
+.ph-placesbtn{flex:0 0 76px;width:76px;padding:0!important}
+.ph-small{flex:0 1 auto;padding:0 10px!important}
+.ph-clear{flex:0 0 44px;width:44px;padding:0!important;font-size:22px!important}
+.ph-wide{flex:1 1 50%;min-width:0;white-space:normal}
+
+/* ---------------------------------------------------------------- the decision, read only (variant R) */
+.ph.is-decision{grid-template-areas:"top" "stage" "stops" "banner" "thumb";grid-template-rows:48px minmax(0,1fr) auto auto auto}
+.ph.is-decision .ph-band{display:none}
+.sk-phone .cl-readonly{font-size:18px;line-height:1.35}
+.sk-phone .cl-readonly .cl-robox{background:var(--cl-soft);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.sk-phone .cl-readonly h3{font-size:20px;line-height:1.25;margin:4px 0}
+.sk-phone .cl-readonly .cl-status,.sk-phone .cl-readonly .cl-ronote{margin:4px 0;font-size:18px}
+.sk-phone .cl-readonly .cl-rotag{margin:0}
+.sk-phone .cl-readonly .cl-roconfig{width:100%;font-size:18px;border-collapse:collapse}
+.sk-phone .cl-readonly .cl-roconfig caption{text-align:left;font-weight:700;font-size:18px;padding:4px 0}
+.sk-phone .cl-readonly .cl-roconfig th,.sk-phone .cl-readonly .cl-roconfig td{padding:6px 8px;border-top:1px solid var(--cl-line);text-align:left}
+.sk-phone .cl-readonly .cl-roconfig td{text-align:right}
+.sk-phone .cl-readonly .cl-roconfig s{color:var(--cl-muted)}
+.sk-phone .cl-readonly .cl-roquote{border-left:4px solid var(--cl-coral);padding:4px 10px;margin:10px 0;font-size:18px}
+.sk-phone .cl-readonly .cl-roest,.sk-phone .cl-readonly .cl-usesnote{font-size:18px;color:var(--cl-ink);margin:8px 0 0}
+
+/* ---------------------------------------------------------------- sheets */
+.ph-sheet{background:var(--cl-panel);color:var(--cl-ink);box-sizing:border-box;min-height:0}
+.ph-sheethead{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 12px 4px;touch-action:none;cursor:grab}
+.ph-grabber{width:44px;height:5px;border-radius:3px;background:var(--cl-line)}
+.ph-sheettitle{margin:0;font:italic 20px/1.25 var(--cl-serif);align-self:flex-start}
+/* the composer: the stage stays above it with at least 150 px, his part in view */
+.ph.is-listening{grid-template-areas:"top" "stage" "sheet";grid-template-rows:48px minmax(150px,1fr) auto}
+.ph.is-listening .ph-stops,.ph.is-listening .ph-banner,.ph.is-listening .ph-band,.ph.is-listening .ph-thumb{display:none}
+.ph-compose{grid-area:sheet;border-top:2px solid var(--cl-purple);padding:0 12px calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px}
+.ph-about{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:16px;color:var(--cl-purple)}
+.ph-aboutchip{display:inline-flex;align-items:center;gap:2px;background:var(--cl-purple-soft);color:var(--cl-purple);border-radius:22px;padding:0 0 0 12px;font-weight:600}
+.ph-aboutchip button{border:0;background:transparent;color:var(--cl-purple);font-size:18px}
+.sk-phone .ph-formslot>.cl-composer{display:block;position:static;border:0;padding:0;margin:0;background:none;box-shadow:none}
+.sk-phone .ph-formslot .cl-meta,.sk-phone .ph-formslot .cl-quick{display:none}
+.sk-phone .ph-formslot .cl-notices>.cl-strip:not(.cl-qstrip.is-open){display:none}
+.sk-phone .ph-formslot .cl-notices{max-height:30vh;overflow:auto}
+.sk-phone .ph-formslot .cl-qstrip{font-size:16px}
+.sk-phone .ph-formslot .cl-qstrip .cl-small,.sk-phone .ph-formslot .cl-qstrip .cl-muted{font-size:14px}
+.sk-phone .ph-formslot .cl-qopt{display:flex;align-items:center;gap:8px;min-height:44px}
+.sk-phone .ph-formslot .cl-compose-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"field field field" "close int send";gap:8px;align-items:center}
+.sk-phone .ph-formslot .cl-compose-row textarea{grid-area:field;font-size:18px;min-height:52px;height:52px;resize:none;border:2px solid var(--cl-purple);border-radius:12px;padding:10px 12px;box-sizing:border-box;width:100%}
+.sk-phone .ph-formslot .cl-compose-row>[data-interrupt]:not(.ph-interrupt){display:none}
+.sk-phone .ph-formslot .ph-close{grid-area:close;padding:0 14px}
+.sk-phone .ph-formslot .ph-interrupt{grid-area:int;justify-self:start;padding:0 14px}
+.sk-phone .ph-formslot .cl-compose-row>[type="submit"]{grid-area:send;min-height:52px;padding:0 22px;border-radius:26px;background:var(--cl-purple);border-color:var(--cl-purple);color:#fff;font-size:18px;font-weight:600}
+html.sk-ink .sk-phone .ph-formslot .cl-compose-row>[type="submit"]{color:#121821}
+/* the places sheet: the story so far */
+.ph-places{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column}
+.ph-sheetbody{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 12px 12px}
+.ph-sheetfoot{flex:0 0 auto;padding:8px 12px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--cl-line);display:flex}
+.ph-sheetfoot button{flex:1 1 auto;height:52px;font-size:16px;font-weight:600}
+.ph-wholemap{display:block;width:100%;height:150px;padding:4px!important;background:var(--sk-sheet)!important}
+.ph-wholemap svg{width:100%;height:100%;display:block}
+.ph-mm{fill:var(--cl-panel);stroke:var(--cl-line);stroke-width:8}
+.ph-mm.is-decision{stroke:var(--cl-coral);stroke-dasharray:24 16}
+.ph-mm.is-cur{stroke:var(--cl-amber);stroke-width:16}
+.ph-mmtrail{fill:none;stroke:var(--cl-amber);stroke-width:10;opacity:.7}
+.ph-rows{list-style:none;margin:10px 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.ph-row{border:1px solid var(--cl-line);border-radius:12px;background:var(--cl-panel)}
+.ph-row.is-now{border-color:var(--cl-amber)}
+.ph-rowmain{display:flex;align-items:stretch}
+.ph-rowbtn{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:10px;border:0!important;background:transparent!important;text-align:left;padding:6px 8px!important}
+.ph-num{flex:0 0 44px;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid var(--cl-amber);font-weight:600;box-sizing:border-box}
+.ph-row.is-now .ph-num{background:var(--cl-amber);color:var(--cl-panel)}
+.ph-row.is-decision .ph-num{border-color:var(--cl-coral);border-style:dashed}
+.ph-draw{flex:0 0 76px;width:76px;height:56px;border-radius:6px;background:var(--sk-sheet);overflow:hidden}
+.ph-drawsvg{width:76px;height:56px;display:block}
+.ph-g-box{fill:var(--cl-panel);stroke:var(--cl-line);stroke-width:2}
+.ph-g-line{fill:var(--cl-muted);opacity:.5}
+.ph-g-line.is-hot{fill:var(--cl-teal);opacity:.8}
+.ph-g-dec{fill:var(--cl-panel);stroke:var(--cl-coral);stroke-width:2.5;stroke-dasharray:6 4}
+.ph-rowtext{display:flex;flex-direction:column;min-width:0}
+.ph-rowtitle{font-size:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.ph-rowask{font:italic 16px/1.3 var(--cl-serif);color:var(--cl-purple)}
+.ph-rowmeta{font-size:14px;color:var(--cl-muted)}
+.ph-rowopen{flex:0 0 44px;border:0!important;background:transparent!important;font-size:18px}
+.ph-lines{margin:0;padding:0 12px 10px 34px;font-size:16px;line-height:1.4}
+.ph-lines li.is-you{color:var(--cl-purple);font-style:italic}
+.ph-switch,.ph-viewopts{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.ph-switch button,.ph-viewopts button{padding:0 14px;font-size:16px}
+.ph-viewopts button[aria-pressed="true"]{border-color:var(--cl-ink);background:var(--cl-soft)}
+.ph-mocknote{font-size:14px;color:var(--cl-ink);margin:8px 0 0}
+.ph-mocknote .cl-tag{font-size:12px}
+
+/* ---------------------------------------------------------------- landscape: the stage on the left, the bands on the right */
+.ph.is-land{grid-template-columns:60% minmax(0,1fr);grid-template-rows:48px auto auto minmax(0,1fr) auto;
+  grid-template-areas:"stage top" "stage stops" "stage banner" "stage band" "stage thumb"}
+.ph.is-land .ph-band{min-height:0;align-self:stretch}
+.ph.is-land .ph-text .sk-subnow{-webkit-line-clamp:3;font-size:19px;max-height:calc(19px * 1.32 * 3)}
+.ph.is-land.is-decision{grid-template-rows:48px auto auto minmax(0,1fr) auto;grid-template-areas:"stage top" "stage stops" "stage banner" "stage ." "stage thumb"}
+.ph.is-land.is-listening{grid-template-rows:48px minmax(0,1fr);grid-template-areas:"stage top" "stage sheet"}
+.ph.is-land .ph-compose{overflow-y:auto}
+.ph.is-land .ph-places{left:40%}
+
+/* the code excerpt (phone design 5.1): the lines the beat is about, 15 px monospace, not wrapped, folds as 44 px rows */
+.ph-code{left:8px;right:8px;top:8px;pointer-events:auto;background:var(--cl-panel);border:1px solid var(--cl-line);border-radius:10px;padding:2px 0;max-height:58%;overflow-y:auto;overscroll-behavior:contain;box-shadow:0 4px 14px rgba(29,36,51,.10)}
+.ph-codebody{overflow-x:auto;touch-action:pan-x pan-y;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 18px),transparent);padding-right:18px}
+.ph-cl{display:flex;gap:8px;white-space:pre;font:15px/1.5 ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;color:var(--cl-ink);padding:0 10px;min-width:max-content}
+.ph-cl code{font:inherit;background:none;padding:0}
+.ph-cl.is-on{background:color-mix(in srgb,var(--cl-teal) 16%,transparent)}
+.ph-ln{flex:0 0 2ch;text-align:right;color:var(--cl-muted,#6b7280)}
+.ph-fold{display:block;width:100%;min-height:44px;border:0!important;background:transparent!important;text-align:left;padding:0 12px!important;font-size:14px;color:var(--cl-muted,#5b6472)}
+.ph-fold::before{content:"\22EE\00a0"}
+.ph.is-land .ph-code{max-height:50%}
+.ph-nav{font-size:32px;font-weight:600}
+.ph-mmd{overflow:hidden}
+.ph-mmglow{fill:none;stroke:var(--cl-amber);stroke-width:34;opacity:.18;stroke-linecap:round;stroke-linejoin:round}
+.ph-mmtrail{stroke-dasharray:28 18;stroke-linecap:round}
+.ph-mmstop{fill:var(--cl-amber);stroke:var(--cl-panel);stroke-width:8}
+.ph-mmstop.is-cur{fill:var(--cl-purple)}
+/* the decision on the phone: the top line already names it, so the card's own head is not repeated */
+.sk-phone .cl-type-decision>.cl-cardhead{display:none}

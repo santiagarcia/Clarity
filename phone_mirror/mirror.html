@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>Clarity, read only</title>
+<meta name="claude:search" content="A read only phone view of a live work session. It lists short status updates, newest first, and shows what is waiting for a decision without any buttons. Plain text cards on a light page, like a status feed.">
+<style>
+/* Clarity phone mirror, read only. Light paper, serif italic titles, amber cue words, purple for the reader's
+   own words, coral for decisions. System fonts only, so the page makes no request of its own.
+   Nothing under 12 px. No control that acts. */
+:root {
+  --paper: #fbf8f1; --card: #ffffff; --ink: #1f2328; --muted: #565b63; --line: #e3ddd0;
+  --cue: #7a4f0e; --cue-line: #b9832f; --you: #5f2a85; --you-soft: #f4eef8;
+  --coral: #9a3a31; --coral-soft: #f8ecea; --wait: #9a3a31; --grey: #8a8f96;
+  --serif: Georgia, "Times New Roman", serif; --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.45; }
+body { padding-bottom: env(safe-area-inset-bottom); overflow-wrap: anywhere; }
+h1, h2, h3, p, ol, ul { margin: 0; padding: 0; }
+ol, ul { list-style: none; }
+
+.top { position: sticky; top: 0; z-index: 2; background: var(--paper); border-bottom: 1px solid var(--line); padding: 10px 16px 10px; }
+.row1 { display: flex; align-items: center; gap: 10px; }
+.row1 h1 { font: italic 400 19px/1.25 var(--serif); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.badge { font: 700 12px/1 ui-monospace, Consolas, monospace; letter-spacing: .04em; color: var(--coral); background: var(--coral-soft); padding: 5px 7px; border-radius: 4px; white-space: nowrap; }
+.status { margin-top: 6px; font-size: 15px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--grey); display: inline-block; flex: none; transform: translateY(1px); }
+.dot.live { background: var(--cue-line); }
+.dot.waiting { background: var(--wait); }
+#status { font-weight: 700; }
+#detail { color: var(--muted); }
+.updated { margin-top: 2px; font-size: 13px; color: var(--muted); }
+.updated.stale { color: var(--coral); font-weight: 600; }
+.banner { margin-top: 8px; font-size: 15px; font-weight: 700; color: var(--coral); background: var(--coral-soft); border-radius: 8px; padding: 8px 10px; }
+
+main { padding: 12px 16px 8px; }
+.notice { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+.notice h2 { font: italic 400 20px/1.3 var(--serif); margin-bottom: 6px; }
+.notice p { font-size: 16px; color: var(--muted); }
+.notice p + p { margin-top: 6px; }
+
+.section-label { font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 6px 0 8px; }
+.waiting { margin-bottom: 18px; }
+.decision { background: var(--coral-soft); border-left: 4px solid var(--coral); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; }
+.decision h3 { font-size: 17px; line-height: 1.3; }
+.decision .summary { margin-top: 4px; font-size: 16px; }
+.must { margin-top: 8px; font-size: 16px; font-weight: 700; color: var(--coral); }
+.oq { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--you); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; }
+.oq .q { font: italic 400 18px/1.35 var(--serif); }
+.oq .must { color: var(--you); }
+
+.passage { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px 14px; margin-bottom: 10px; }
+.meta { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+.meta .when { font-weight: 400; letter-spacing: 0; text-transform: none; font-size: 13px; }
+.meta .when.suspect { color: var(--coral); font-weight: 700; }
+.ptitle { font: italic 400 18px/1.3 var(--serif); margin-top: 4px; }
+.beats { margin-top: 6px; }
+.beat { font: 400 18px/1.4 var(--serif); margin-top: 4px; }
+.cue { color: var(--cue); text-decoration: underline; text-decoration-color: var(--cue-line); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.replyto { margin-top: 8px; background: var(--you-soft); border-radius: 8px; padding: 8px 10px; }
+.replyto .lbl { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--you); }
+.replyto .txt { font: italic 400 17px/1.35 var(--serif); color: var(--you); }
+
+.passage.k-you { background: var(--you-soft); border-color: #d9c8e6; }
+.passage.k-you .meta, .passage.k-you .ptitle { color: var(--you); }
+.passage.k-you .beat { color: var(--you); font-style: italic; font-size: 20px; }
+.passage.k-you .cue { color: var(--you); text-decoration-color: var(--you); }
+.passage.k-answer { border-left: 4px solid var(--you); }
+.passage.k-question { border-left: 4px solid var(--you); }
+.passage.k-question .must { color: var(--you); }
+.passage.k-decision { border-left: 4px solid var(--coral); }
+
+footer { padding: 12px 16px 24px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); }
+footer p + p { margin-top: 6px; }
+[hidden] { display: none !important; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="row1"><h1>Clarity, read only</h1><span class="badge">READ ONLY</span></div>
+  <p class="status"><span class="dot" id="dot"></span><span id="status">connecting</span><span id="detail"></span></p>
+  <p class="updated" id="updated">Last update, none yet</p>
+  <p class="banner" id="stale-banner" role="status" hidden></p>
+  <p class="banner" id="offline-banner" role="status" hidden>Offline, showing a saved copy</p>
+</header>
+<main>
+  <section class="notice" id="notice" aria-live="polite">
+    <h2 id="notice-title">Connecting</h2>
+    <p id="notice-text">Looking for the session's data.</p>
+    <p id="notice-more" hidden></p>
+  </section>
+  <section class="waiting" id="waiting" hidden aria-label="Waiting for you">
+    <h2 class="section-label">Waiting for you</h2>
+    <div id="decisions"></div>
+    <div id="questions"></div>
+  </section>
+  <section id="feed" hidden aria-label="The session">
+    <h2 class="section-label">The session, newest first</h2>
+    <ol id="passages"></ol>
+  </section>
+</main>
+<footer>
+  <p>This page only shows the session. It cannot approve, answer or run anything. Approve and answer on your computer.</p>
+  <p>Asking from the phone comes in a later version.</p>
+</footer>
+<script>
+"use strict";
+/* Data contract: SCHEMA.md in this folder. Every value is treated as text and placed with textContent.
+   No value is ever parsed as HTML or code, and the page makes no network call (mirror_test.py scans for both). */
+(function () {
+  const LOAD_TIMEOUT_MS = 10000;
+  const SLOW_USE_MS = 10000;
+  const MAX_SHOWN = 300;
+  const STALE_MIN = 15;
+  const FUTURE_SLACK_MS = 2 * 60000;
+  const CAP = { title: 80, beat: 200, cue: 40, beats: 8, status: 24, detail: 120, question: 160, questions: 5,
+                decisions: 3, dtitle: 80, dsummary: 240, at: 32, id: 12 };
+  const KINDS = { claude: "Claude", you: "You", answer: "Claude, answering you", question: "Claude asks you", decision: "A decision" };
+  const STATUS_WAITING = /waiting/i;
+  const APPROVE = "Approve on your computer. This phone view shows the decision but cannot approve it.";
+
+  const $ = (id) => document.getElementById(id);
+  // One record per listener. A snapshot on one listener never clears the other's failure.
+  const L = {
+    passages: { arrived: false, failed: false, late: false, cache: false, items: [] },
+    state: { arrived: false, failed: false, late: false, cache: false, doc: null },
+  };
+  let phase = "connecting";  // connecting, slow, nodb, subscribed, broken
+
+  // Text cleaning. Bidirectional overrides and control characters are removed so a value cannot reorder what is shown.
+  const BAD = /[\u0000-\u0008\u000b-\u001f\u007f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
+  function txt(v, cap) {
+    if (typeof v === "number" && Number.isFinite(v)) v = String(v);
+    if (typeof v !== "string") return "";
+    const s = v.replace(BAD, "").replace(/\s+/g, " ").trim();
+    return s.length > cap ? s.slice(0, cap - 1) + "\u2026" : s;
+  }
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+  // A time is {d, suspect}. Suspect means more than 2 minutes ahead of this phone's clock; it is shown but never
+  // used as "Last update".
+  function when(at) {
+    const s = txt(at, CAP.at);
+    if (!s) return null;
+    const d = new Date(s);
+    if (Number.isNaN(d.getTime())) return null;
+    return { d, suspect: d.getTime() - Date.now() > FUTURE_SLACK_MS };
+  }
+  function clock(d) { return d ? d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""; }
+  function int(v) { return typeof v === "number" && Number.isInteger(v) ? v : null; }
+
+  // ---------------------------------------------------------------- reading snapshots
+  // Collection snapshots carry docs and metadata.fromCache. Doc snapshots carry exists (boolean) and data().
+  // A doc may also be plain fields or {data: {...}}, and its id may be doc.id, doc.ref.id or absent.
+  function fields(doc) {
+    if (!doc || typeof doc !== "object") return null;
+    if (doc.exists === false) return null;
+    let f = doc;
+    if (typeof doc.data === "function") f = doc.data();
+    else if (doc.data && typeof doc.data === "object" && !Array.isArray(doc.data)) f = doc.data;
+    if (!f || typeof f !== "object") return null;
+    return f;
+  }
+  function docsOf(snap) {
+    if (Array.isArray(snap)) return snap;
+    if (snap && Array.isArray(snap.docs)) return snap.docs;
+    return [];
+  }
+  function fromCache(snap) { return !!(snap && snap.metadata && snap.metadata.fromCache === true); }
+  function cleanPassage(doc) {
+    const f = fields(doc);
+    if (!f) return null;
+    const seq = int(f.seq);
+    if (seq === null) return null;
+    const kind = Object.prototype.hasOwnProperty.call(KINDS, f.kind) ? f.kind : "claude";
+    const beats = (Array.isArray(f.beats) ? f.beats : []).slice(0, CAP.beats).map((b) => ({
+      text: txt(b && b.text, CAP.beat), cue: txt(b && b.cue, CAP.cue) })).filter((b) => b.text);
+    return { seq, kind, title: txt(f.title, CAP.title), beats, at: when(f.at), reply_to_seq: int(f.reply_to_seq) };
+  }
+  function cleanState(snap) {
+    const f = fields(snap && Array.isArray(snap.docs) ? snap.docs[0] : snap);
+    if (!f) return null;
+    return {
+      status: txt(f.status, CAP.status), detail: txt(f.detail, CAP.detail), at: when(f.at),
+      questions: (Array.isArray(f.open_questions) ? f.open_questions : []).slice(0, CAP.questions)
+        .map((q) => txt(typeof q === "object" && q ? q.text : q, CAP.question)).filter(Boolean),
+      decisions: (Array.isArray(f.decisions) ? f.decisions : []).slice(0, CAP.decisions)
+        .map((x) => ({ title: txt(x && x.title, CAP.dtitle), summary: txt(x && x.summary, CAP.dsummary) }))
+        .filter((x) => x.title || x.summary),
+    };
+  }
+
+  // ---------------------------------------------------------------- rendering (text only)
+  function beatNode(b) {
+    const p = el("p", "beat");
+    const i = b.cue ? b.text.toLowerCase().indexOf(b.cue.toLowerCase()) : -1;
+    if (i < 0) { p.textContent = b.text; return p; }
+    p.append(document.createTextNode(b.text.slice(0, i)), el("span", "cue", b.text.slice(i, i + b.cue.length)),
+             document.createTextNode(b.text.slice(i + b.cue.length)));
+    return p;
+  }
+  function timeNode(t) {
+    if (!t) return el("span", "when", "");
+    if (t.suspect) return el("span", "when suspect", clock(t.d) + ", time ahead of this phone");
+    return el("span", "when", clock(t.d));
+  }
+  function passageNode(p, bySeq) {
+    const li = el("li", "passage k-" + p.kind);
+    const meta = el("p", "meta");
+    meta.append(el("span", "who", KINDS[p.kind]), timeNode(p.at));
+    li.append(meta);
+    if (p.title) li.append(el("h3", "ptitle", p.title));
+    if (p.kind === "answer" && p.reply_to_seq !== null && bySeq.has(p.reply_to_seq)) {
+      const q = bySeq.get(p.reply_to_seq);
+      const box = el("div", "replyto");
+      box.append(el("p", "lbl", "You asked"), el("p", "txt", q.beats.map((b) => b.text).join(" ") || q.title));
+      li.append(box);
+    }
+    const beats = el("div", "beats");
+    p.beats.forEach((b) => beats.append(beatNode(b)));
+    li.append(beats);
+    if (p.kind === "decision") li.append(el("p", "must", APPROVE));
+    if (p.kind === "question") li.append(el("p", "must", "Answer on your computer."));
+    return li;
+  }
+  function notice(title, text, more) {
+    $("notice").hidden = !title;
+    $("notice-title").textContent = title || "";
+    $("notice-text").textContent = text || "";
+    $("notice-more").textContent = more || "";
+    $("notice-more").hidden = !more;
+  }
+  function times() {
+    const all = [];
+    if (L.state.doc && L.state.doc.at) all.push(L.state.doc.at);
+    L.passages.items.forEach((p) => { if (p.at) all.push(p.at); });
+    return all;
+  }
+  function latest() {
+    let t = 0;
+    times().forEach((x) => { if (!x.suspect && x.d.getTime() > t) t = x.d.getTime(); });
+    return t ? new Date(t) : null;
+  }
+  function minutesSince(d) { return Math.max(0, Math.round((Date.now() - d.getTime()) / 60000)); }
+  function isStale() { const d = latest(); return !!d && minutesSince(d) >= STALE_MIN; }
+
+  function renderUpdated() {
+    const d = latest();
+    const u = $("updated");
+    const ahead = times().some((x) => x.suspect);
+    const sb = $("stale-banner");
+    if (!d) {
+      u.textContent = "Last update, none yet" + (ahead ? ". A time sent is ahead of this phone's clock" : "");
+      u.classList.remove("stale");
+      sb.hidden = true;
+      return;
+    }
+    const mins = minutesSince(d);
+    const ago = mins < 1 ? "just now" : mins === 1 ? "1 minute ago" : mins + " minutes ago";
+    u.textContent = "Last update " + clock(d) + ", " + ago + (ahead ? ". A time sent is ahead of this phone's clock" : "");
+    const stale = mins >= STALE_MIN;
+    u.classList.toggle("stale", stale);
+    sb.textContent = stale ? "No update for " + mins + " minutes, the session may have stopped" : "";
+    sb.hidden = !stale;
+    renderDot();
+  }
+  function renderDot() {
+    const s = L.state.doc;
+    let cls = "dot";
+    if (s && s.status && !L.state.failed && !isStale()) cls += STATUS_WAITING.test(s.status) ? " waiting" : " live";
+    $("dot").className = cls;
+  }
+  function renderStatus() {
+    const st = L.state;
+    let status, detail = "";
+    if (phase === "nodb") status = "not connected";
+    else if (phase === "broken") status = "error";
+    else if (phase === "connecting" || phase === "slow") status = "connecting";
+    else if (st.failed || (st.late && !st.arrived)) status = "Status unavailable";
+    else if (!st.arrived) status = "loading";
+    else if (st.doc && st.doc.status) { status = st.doc.status; detail = st.doc.detail; }
+    else status = "no status";
+    $("status").textContent = status;
+    $("detail").textContent = detail;
+  }
+  function renderNotice() {
+    const P = L.passages;
+    if (phase === "connecting") return notice("Connecting", "Looking for the session's data.");
+    if (phase === "slow") return notice("Connecting", "Looking for the session's data.", "Still connecting, this can take a minute.");
+    if (phase === "nodb") return notice("Cannot reach the session", "The session's data cannot be reached right now. This page shows the Clarity session only when it is opened on claude.ai.");
+    if (phase === "broken") return notice("Cannot read the session", "This page could not subscribe to the session's data.");
+    if (P.failed) return notice("Cannot read the session", "The data source reported an error. Nothing here can be trusted as current until it updates again.");
+    if (P.late && !P.arrived) return notice("Cannot read the session", "No data arrived in 10 seconds. The page keeps listening and will fill in if data comes.");
+    if (!P.arrived) return notice("Loading", "Waiting for the session's data.");
+    if (P.items.length === 0 && L.state.arrived && !L.state.doc) return notice("Nothing yet", "The session has not narrated anything yet. This page updates by itself.");
+    if (P.items.length === 0) return notice("Nothing narrated yet", "This page updates by itself.");
+    return notice("", "");
+  }
+  function render() {
+    renderStatus();
+    renderNotice();
+    const s = L.state.failed ? null : L.state.doc;
+    const dec = $("decisions"), qs = $("questions");
+    dec.replaceChildren(); qs.replaceChildren();
+    if (s) {
+      s.decisions.forEach((x) => {
+        const c = el("div", "decision");
+        if (x.title) c.append(el("h3", "", x.title));
+        if (x.summary) c.append(el("p", "summary", x.summary));
+        c.append(el("p", "must", APPROVE));
+        dec.append(c);
+      });
+      s.questions.forEach((q) => {
+        const c = el("div", "oq");
+        c.append(el("p", "q", q), el("p", "must", "Answer on your computer."));
+        qs.append(c);
+      });
+    }
+    $("waiting").hidden = !(s && (s.decisions.length || s.questions.length));
+    const ps = L.passages.items;
+    const bySeq = new Map(ps.map((p) => [p.seq, p]));
+    $("passages").replaceChildren(...ps.slice(-MAX_SHOWN).reverse().map((p) => passageNode(p, bySeq)));
+    $("feed").hidden = ps.length === 0;
+    $("offline-banner").hidden = !(L.passages.cache || L.state.cache);
+    renderUpdated();
+    renderDot();
+  }
+
+  // ---------------------------------------------------------------- subscribing, once per listener
+  // Paths are slash-joined strings: an odd number of segments is a collection, an even number a doc.
+  function stateRef(db) {
+    if (typeof db.doc === "function") {
+      try { const r = db.doc("state/now"); if (r && typeof r.onSnapshot === "function") return r; } catch (e) { /* try the fallback */ }
+    }
+    if (typeof db.collection === "function") {
+      try { const c = db.collection("state"); const r = c && typeof c.doc === "function" ? c.doc("now") : null;
+            if (r && typeof r.onSnapshot === "function") return r; } catch (e) { /* none */ }
+    }
+    return null;
+  }
+  function listen(db, which, next, fail) {
+    if (which === "passages" && typeof db.collection === "function") {
+      const ref = db.collection("passages");
+      if (ref && typeof ref.onSnapshot === "function") return ref.onSnapshot(next, fail);
+    }
+    if (which === "state") {
+      const ref = stateRef(db);
+      if (ref) return ref.onSnapshot(next, fail);
+    }
+    if (typeof db.onSnapshot === "function") {
+      return db.onSnapshot(which === "passages" ? { collection: "passages" } : { doc: "state/now" }, next, fail);
+    }
+    throw new Error("this data source has no onSnapshot");
+  }
+
+  async function start() {
+    const slow = setTimeout(() => { if (phase === "connecting") { phase = "slow"; render(); } }, SLOW_USE_MS);
+    let db = null;
+    try {
+      db = window.claude && typeof window.claude.use === "function" ? await window.claude.use("db") : null;
+    } catch (e) { db = null; }
+    clearTimeout(slow);
+    if (!db) { phase = "nodb"; render(); return; }
+    phase = "subscribed";
+    render();
+    setTimeout(() => {
+      L.passages.late = !L.passages.arrived;
+      L.state.late = !L.state.arrived;
+      render();
+    }, LOAD_TIMEOUT_MS);
+    const handlers = {
+      passages: (snap) => {
+        const R = L.passages;
+        R.arrived = true; R.failed = false; R.cache = fromCache(snap);
+        R.items = docsOf(snap).map(cleanPassage).filter(Boolean).sort((a, b) => a.seq - b.seq);
+        render();
+      },
+      state: (snap) => {
+        const R = L.state;
+        R.arrived = true; R.failed = false; R.cache = fromCache(snap);
+        R.doc = cleanState(snap);
+        render();
+      },
+    };
+    for (const which of ["passages", "state"]) {
+      try {
+        listen(db, which, handlers[which], () => { L[which].failed = true; render(); });
+      } catch (e) {
+        if (which === "passages") phase = "broken";
+        else L.state.failed = true;
+        render();
+      }
+    }
+  }
+
+  setInterval(renderUpdated, 30000);
+  start();
+})();
+</script>
+</body>
+</html>

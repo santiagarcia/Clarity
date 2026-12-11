@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; font-src 'none'; connect-src 'none'">
+<title>Clarity concept B, the paper that moves (scripted concept)</title>
+<style>
+:root{
+  --ink:#1b1b1f; --ink2:#3a3a42; --mute:#6c6c75; --faint:#b8b8c0; --rule:#e6e3dc;
+  --red:#a8322d; --blue:#2457a6; --teal:#1f6f6b; --amber:#b7791f; --plum:#6d2f63;
+  --wash:rgba(255,206,84,.55); --wash2:rgba(255,206,84,.22);
+  --serif:'Palatino Linotype','Book Antiqua',Palatino,'URW Palladio L','TeX Gyre Pagella',Georgia,serif;
+  --mono:Consolas,'Cascadia Mono','DejaVu Sans Mono',Menlo,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:auto}
+body{margin:0;background:#fff;color:var(--ink);font-family:var(--serif);font-size:19px;line-height:1.62;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+button{font-family:inherit}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+/* top strip */
+#top{position:fixed;top:0;left:0;right:0;height:42px;background:#fff;box-shadow:0 10px 14px -4px #fff;border-bottom:1px solid var(--rule);
+  display:flex;align-items:center;justify-content:space-between;padding:0 22px;z-index:30;font-size:15px}
+#top .brand{font-variant:small-caps;letter-spacing:.06em;color:var(--ink2)}
+#top .brand b{color:var(--teal);font-weight:600}
+#top .brand i{color:var(--mute);letter-spacing:0;font-variant:normal}
+#top .tag{color:#7a4f0f;background:#fbf1dc;border:1px solid #ecd3a0;border-radius:3px;padding:2px 10px;font-size:14px}
+#topnow{display:none;font-size:14px;color:var(--mute)}
+
+/* left panel, Claude's state */
+#left{position:fixed;top:72px;left:calc(50% - 610px);width:205px;font-size:14.5px;line-height:1.45;z-index:5}
+#left h4{margin:0 0 6px;font-weight:normal;font-variant:small-caps;letter-spacing:.08em;color:var(--mute);font-size:14px;
+  border-bottom:1px solid var(--rule);padding-bottom:3px}
+.verbs{list-style:none;margin:0 0 6px;padding:0}
+.verbs li{position:relative;padding:1px 0 1px 20px;color:var(--faint);transition:color .4s}
+.verbs li::before{content:'';position:absolute;left:3px;top:.62em;width:8px;height:8px;border-radius:50%;border:1.4px solid var(--faint);transition:all .4s}
+.verbs li.on{color:var(--ink);font-weight:600}
+.verbs li.on::before{background:var(--teal);border-color:var(--teal);box-shadow:0 0 0 4px rgba(31,111,107,.15)}
+.verbs li.wait{color:#7a4f0f;font-weight:600}
+.verbs li.wait::before{background:var(--amber);border-color:var(--amber)}
+#doing{font-style:italic;color:var(--ink2);min-height:2.9em;margin-bottom:18px}
+.hyps{list-style:none;margin:0 0 18px;padding:0}
+.hyps li{margin:0 0 9px;transition:opacity .5s}
+.hyps .ht{display:block}
+.hyps .meter{display:inline-flex;gap:2px;vertical-align:middle;margin-right:6px}
+.hyps .meter i{display:block;width:9px;height:5px;background:#e9e7e1;transition:background .5s}
+.hyps .meter i.f{background:var(--teal)}
+.hyps .cw{font-size:13px;color:var(--mute);font-style:italic}
+.hyps li.struck .ht{text-decoration:line-through;text-decoration-color:var(--red);color:var(--mute)}
+.hyps li.struck .meter{opacity:.25}
+.hyps li.done .cw{color:var(--teal);font-style:normal;font-weight:600}
+.hyps .why{display:block;font-size:13px;color:var(--red);font-style:italic}
+.legend{font-size:13px;color:var(--mute);line-height:1.5}
+.legend div{margin-bottom:5px}
+.legend .s1{border-bottom:2px dotted var(--amber)}
+.legend .s2{border-bottom:2px solid var(--teal)}
+.legend .s3{border-bottom:2px solid var(--blue);color:var(--ink)}
+.legend .s4{color:var(--blue);border-bottom:1.5px dashed var(--blue)}
+
+/* the paper */
+main{width:680px;margin-left:calc(50% - 355px);padding:78px 0 62vh;position:relative}
+.blk{position:relative}
+.blk.off{display:none}
+h1{font-weight:normal;font-size:40px;line-height:1.12;margin:18px 0 10px;letter-spacing:-.005em}
+.dek{font-style:italic;font-size:21px;color:var(--ink2);margin:0 0 6px}
+.byline{font-variant:small-caps;letter-spacing:.06em;color:var(--mute);font-size:16px;margin:0 0 4px}
+.scripted{font-size:14.5px;color:#7a4f0f;margin:4px 0 26px}
+h2{font-size:24px;font-weight:600;margin:40px 0 10px;letter-spacing:.005em}
+h2 .num{color:var(--teal);display:inline-block;width:1.5em}
+p{margin:0 0 16px;hyphens:auto;text-align:justify}
+.quote{font-style:italic;color:var(--plum);margin:6px 0 18px 46px;font-size:20px}
+.quote .who{display:block;font-style:normal;font-variant:small-caps;letter-spacing:.06em;font-size:14px;color:var(--mute)}
+
+/* karaoke units */
+.u{border-radius:2px;transition:background-color 1.1s ease, box-shadow 1.1s ease, color .5s}
+.u.hid{visibility:hidden}
+.u.now{background:var(--wash);box-shadow:.26em 0 0 var(--wash);transition:none}
+.u.rec{background:var(--wash2);box-shadow:.26em 0 0 var(--wash2)}
+.nk{cursor:pointer;border-bottom:2px solid var(--kc,var(--ink2));border-radius:1px;transition:background-color .25s}
+.nk.fly{background:color-mix(in srgb,var(--kc) 22%,transparent)}
+.nk.pre,.hg.pre{border-bottom-color:transparent;text-decoration-color:transparent}
+.nk:hover,.nk.lit,.nk:focus-visible{background:color-mix(in srgb,var(--kc,#888) 16%,transparent)}
+.hg{text-decoration:underline dotted var(--amber) 2px;text-underline-offset:5px;cursor:help;transition:text-decoration-color .6s}
+.hg.ok{text-decoration-style:solid;text-decoration-color:var(--teal)}
+.hg.ok::after{content:'\2713';font-size:.62em;color:var(--teal);vertical-align:super;margin-left:1px}
+.bv{font-variant-numeric:lining-nums tabular-nums;white-space:nowrap}
+.bv.c-red{color:var(--red)} .bv.c-blue{color:var(--blue)}
+.sc{color:var(--blue);border-bottom:1.6px dashed var(--blue);cursor:ew-resize;white-space:nowrap;touch-action:none;user-select:none}
+.sc::after{content:'\2194';font-size:.58em;vertical-align:super;color:var(--faint);margin-left:1px}
+.sc.drag{background:rgba(36,87,166,.1)}
+
+/* margin notes */
+.side{position:absolute;left:705px;top:4px;width:232px;font-size:14px;line-height:1.42;color:var(--ink2);transition:opacity .6s}
+.side.off{opacity:0;visibility:hidden}
+.side .k{font-variant:small-caps;letter-spacing:.06em;font-size:13px;display:block}
+.side.ev .k{color:var(--teal)} .side.un .k{color:var(--amber)} .side.try .k{color:var(--blue)} .side.src .k{color:var(--mute)}
+.side.ok .k{color:var(--teal)}
+
+/* figures */
+figure{margin:22px 0 26px;padding:0}
+figure svg.fsvg{display:block;width:100%;height:auto;overflow:visible}
+figcaption{font-size:14.5px;color:var(--mute);line-height:1.45;margin-top:6px}
+figcaption b{font-variant:small-caps;letter-spacing:.05em;color:var(--ink2);font-weight:600}
+svg text{font-family:var(--serif);fill:var(--ink)}
+svg .lab{font-size:14px;fill:var(--mute)}
+svg .lab-s{font-size:12.5px;fill:var(--mute)}
+svg .mt{font-size:17px;font-style:italic}
+svg .mono{font-family:var(--mono);font-size:13px}
+[data-k]{cursor:pointer}
+.lit{filter:drop-shadow(0 0 3px rgba(240,170,0,.95)) drop-shadow(0 0 1px rgba(240,170,0,.9))}
+.nk.lit{filter:none}
+
+/* code figure */
+.code{position:relative;font-family:var(--mono);font-size:14px;line-height:26px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:8px 0;background:#fcfcfb}
+.code .ln{display:grid;grid-template-columns:30px 372px 1fr;position:relative;z-index:1}
+.code .no{color:var(--faint);text-align:right;padding-right:10px}
+.code .cd{white-space:pre;color:var(--ink)}
+.code .cm{white-space:pre;color:#8d8d96;font-style:italic;font-family:var(--serif);font-size:14.5px}
+.code .kw{color:var(--teal);font-weight:600}
+.code .tk{border-radius:2px;padding:0 1px}
+.code .tkL.on{background:rgba(168,50,45,.14);color:var(--red);font-weight:700;outline:1.5px solid var(--red)}
+.code .tkLe.on{background:rgba(36,87,166,.12);color:var(--blue);font-weight:700;outline:1.5px solid var(--blue)}
+.code .ins{display:none;color:var(--blue);font-weight:700;background:rgba(36,87,166,.16);border-radius:2px}
+.code .ins.on{display:inline}
+.code .band{position:absolute;left:0;right:0;height:26px;background:rgba(31,111,107,.08);border-left:3px solid var(--teal);transition:top .18s linear, background .4s, border-color .4s;z-index:0}
+.code .band.hit{background:rgba(168,50,45,.08);border-left-color:var(--red)}
+.code .band.fixed{background:rgba(36,87,166,.08);border-left-color:var(--blue)}
+.code .fold{overflow:hidden;height:0;margin-left:30px}
+.code .fold svg{display:block;width:600px;height:132px}
+.code .ln.l5 .ed{display:none;position:absolute;right:6px;font-family:var(--serif);font-size:13px;color:var(--blue);font-style:italic}
+.code .ln.l5.edited .ed{display:block}
+
+/* proposal, an inline marked passage */
+.prop{border-left:3px solid var(--amber);padding:4px 0 6px 18px;margin:14px 0 22px;position:relative;background:linear-gradient(90deg,rgba(251,241,220,.7),rgba(255,255,255,0) 70%)}
+.prop.ok{border-left-color:var(--teal);background:linear-gradient(90deg,rgba(31,111,107,.07),rgba(255,255,255,0) 70%)}
+.prop .ph{font-variant:small-caps;letter-spacing:.06em;font-size:15px;color:#7a4f0f}
+.prop.ok .ph{color:var(--teal)}
+.diff{font-family:var(--mono);font-size:14.5px;line-height:25px;margin:8px 0 10px}
+.diff div{white-space:pre;padding:0 8px;border-radius:2px}
+.diff .del{background:rgba(168,50,45,.08);color:var(--red);text-decoration:line-through;text-decoration-thickness:1px}
+.diff .add{background:rgba(36,87,166,.08);color:var(--ink)}
+.diff .add b{color:var(--blue);background:rgba(36,87,166,.18);border-radius:2px}
+.prop p{margin-bottom:10px}
+.acts{display:flex;gap:10px;align-items:center;flex-wrap:wrap;min-height:38px}
+.acts button{font-size:16px;border-radius:3px;padding:5px 14px;cursor:pointer;background:#fff;border:1px solid var(--faint);color:var(--ink)}
+.acts button.yes{border-color:var(--teal);color:#fff;background:var(--teal)}
+.acts button:disabled{opacity:.4;cursor:default}
+.acts .state{font-style:italic;color:#7a4f0f;font-size:15.5px}
+.prop.ok .acts .state{color:var(--teal)}
+.held{font-size:15px;color:var(--ink2);font-style:italic;margin-top:6px}
+.cursor{position:absolute;pointer-events:none;z-index:4;width:20px;height:24px;opacity:0}
+.cursor span{position:absolute;left:16px;top:18px;font:13px var(--serif);background:var(--plum);color:#fff;padding:0 6px;border-radius:2px;white-space:nowrap}
+
+/* question block */
+.qa{display:grid;grid-template-columns:210px 1fr;gap:20px;align-items:center;margin:10px 0 18px}
+.qa svg{width:210px;height:150px;overflow:visible}
+.qa .qtext{font-size:18.5px}
+.qa .qq{display:block;font-style:italic;color:var(--plum);font-size:21px;margin-top:4px}
+
+.checks{list-style:none;padding:0;margin:0 0 14px}
+.checks li{position:relative;padding-left:28px;margin-bottom:8px}
+.checks li::before{position:absolute;left:2px;top:0;font-size:17px}
+.checks li.ok::before{content:'\2713';color:var(--teal);font-weight:700}
+.checks li.open::before{content:'\25CB';color:var(--amber)}
+.endline{font-style:italic;color:var(--teal);text-align:center;margin:26px 0}
+
+/* peek and ask */
+#peek{position:fixed;z-index:40;width:400px;background:#fff;border:1px solid var(--rule);box-shadow:0 10px 30px rgba(0,0,0,.12);padding:10px 12px 8px;pointer-events:none;border-radius:3px}
+#peek .pc{font-size:13px;color:var(--mute);margin-top:4px;font-style:italic}
+#peek .code{font-size:11px;line-height:20px}
+#peek .code .ln{grid-template-columns:22px 290px 1fr}
+#peek .code .cm{font-size:11px}
+#peek .code .band{height:20px}
+#ask{position:fixed;z-index:45;width:370px;max-height:calc(100vh - 130px);overflow:auto;background:#fff;border:1px solid #d9d5cc;box-shadow:0 14px 40px rgba(0,0,0,.16);border-radius:4px;padding:12px 14px 10px;font-size:16px;line-height:1.45}
+.ask-h{display:flex;align-items:baseline;gap:6px;margin-bottom:8px}
+.ask-h .ask-to{font-variant:small-caps;letter-spacing:.06em;color:var(--mute);font-size:14px}
+.ask-h b{font-weight:600}
+#askX{margin-left:auto;border:0;background:none;font-size:20px;cursor:pointer;color:var(--mute);line-height:1}
+#askChips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+#askChips button{font-size:14.5px;border:1px solid #d8d4ca;background:#faf9f6;border-radius:14px;padding:2px 11px;cursor:pointer;color:var(--ink2)}
+#askChips button:hover{border-color:var(--plum);color:var(--plum)}
+#askForm{display:flex;gap:6px}
+#askIn{flex:1;font:15px var(--serif);border:1px solid #d8d4ca;border-radius:3px;padding:4px 8px}
+#askForm button{font-size:14.5px;border:1px solid var(--plum);background:var(--plum);color:#fff;border-radius:3px;padding:2px 10px;cursor:pointer}
+#askA{margin-top:10px}
+#askA .you{color:var(--plum);font-style:italic;margin-bottom:4px}
+#askA .ans{color:var(--ink)}
+.ask-tag{font-size:12.5px;color:#7a4f0f;margin-top:8px;font-style:italic}
+#react{position:fixed;z-index:42;max-width:300px;background:#fff;border-left:3px solid var(--blue);box-shadow:0 8px 24px rgba(0,0,0,.12);padding:7px 11px;font-size:14.5px;line-height:1.4;color:var(--ink2);pointer-events:none}
+#react small{display:block;color:#7a4f0f;font-style:italic;font-size:12px}
+
+/* transport */
+#bar{position:fixed;left:0;right:0;bottom:0;height:60px;background:rgba(255,255,255,.97);border-top:1px solid var(--rule);z-index:30}
+#bar .in{max-width:1180px;margin:0 auto;height:100%;display:flex;align-items:center;gap:14px;padding:0 20px}
+#play{width:38px;height:38px;border-radius:50%;border:1px solid var(--ink);background:#fff;cursor:pointer;display:grid;place-items:center;flex:none}
+#play svg{width:14px;height:14px}
+#clock{font-variant-numeric:tabular-nums;font-size:15px;color:var(--ink2);width:92px;flex:none}
+#track{position:relative;flex:1;height:42px}
+#scrub{position:absolute;left:0;right:0;bottom:4px;width:100%;margin:0;accent-color:var(--teal)}
+#ticks{position:absolute;left:0;right:0;top:0;height:18px}
+#ticks button{position:absolute;transform:translateX(-50%);border:0;background:none;font-size:13px;color:var(--mute);cursor:pointer;padding:0 3px}
+#ticks button.on{color:var(--teal);font-weight:700}
+#speed{border:1px solid var(--faint);background:#fff;border-radius:3px;font-size:14px;padding:2px 8px;cursor:pointer;flex:none}
+#bar .hint{font-size:12.5px;color:var(--mute);width:150px;line-height:1.25;flex:none}
+#live{position:fixed;left:50%;transform:translateX(-50%);bottom:74px;z-index:31;background:var(--ink);color:#fff;border:0;border-radius:18px;padding:7px 16px;font-size:15px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.2)}
+
+@media (max-width:1240px){
+  #left{display:none}
+  #topnow{display:block}
+  main{margin:0 auto;width:min(680px,94vw)}
+  .side{position:static;width:auto;margin:-6px 0 14px;padding-left:12px;border-left:2px solid var(--rule)}
+  .side.off{display:none}
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{transition:none !important;animation:none !important}
+}
+</style>
+</head>
+<body>
+<header id="top">
+  <div class="brand"><b>Clarity</b> concept B &nbsp;<i>The paper that moves</i></div>
+  <div id="topnow" aria-hidden="true"></div>
+  <div class="tag">Scripted concept. Not a live Claude session.</div>
+</header>
+
+<aside id="left" aria-label="What Claude is doing and believing">
+  <h4>Claude now</h4>
+  <ul class="verbs" id="verbs">
+    <li data-v="reading">Reading</li><li data-v="planning">Planning</li><li data-v="editing">Editing</li><li data-v="testing">Testing</li><li data-v="waiting">Waiting for you</li>
+  </ul>
+  <div id="doing" aria-live="polite"></div>
+  <h4>Explanations I hold</h4>
+  <ul class="hyps" id="hyps"></ul>
+  <h4>How to read this paper</h4>
+  <div class="legend">
+    <div><span class="s3">Underlined word</span> lights its picture. Click it to ask.</div>
+    <div><span class="s4">Blue number</span> can be dragged.</div>
+    <div><span class="s1">Dotted</span> means not checked yet.</div>
+    <div><span class="s2">Solid with a tick</span> means checked.</div>
+  </div>
+</aside>
+
+<main id="paper" aria-label="The paper Claude is writing"></main>
+
+<div id="peek" hidden aria-hidden="true"></div>
+<div id="react" hidden></div>
+<div id="ask" hidden role="dialog" aria-label="Ask Claude about this object">
+  <div class="ask-h"><span class="ask-to">Ask about</span> <b id="askLabel"></b><button id="askX" aria-label="Close">&times;</button></div>
+  <div id="askChips"></div>
+  <form id="askForm"><input id="askIn" placeholder="Or type your own question" autocomplete="off" aria-label="Your question"><button type="submit">Ask</button></form>
+  <div id="askA" aria-live="polite"></div>
+  <div class="ask-tag">Replies here are scripted for this concept. A live Claude would answer your exact question.</div>
+</div>
+<button id="live" hidden></button>
+
+<nav id="bar" aria-label="Playback">
+  <div class="in">
+    <button id="play" aria-label="Pause"><svg viewBox="0 0 14 14"><path id="playIcon" d="M3 1h3v12H3zM8 1h3v12H8z" fill="#1b1b1f"/></svg></button>
+    <div id="clock">0:00 / 2:00</div>
+    <div id="track"><div id="ticks"></div><input id="scrub" type="range" min="0" max="120" step="0.1" value="0" aria-label="Scenario time"></div>
+    <button id="speed" aria-label="Playback speed">1&times;</button>
+    <div class="hint">Space plays or pauses. Arrows move five seconds.</div>
+  </div>
+</nav>
+
+<script>
+'use strict';
+/* ------------------------------------------------------------------ basics */
+const RM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const T = 120, T_WAIT = 78, T_APPROVE = 82, T_FIX = 82, T_SLIDE = 87.5, T_LAND = 91;
+const E = 200e9, A = 1e-4, L = 1;
+const S = { t: 0, playing: true, speed: 1, follow: true, n: 4, P: 1000, approver: null, held: false, jump: true, lastFrame: 0 };
+const WORDS = ['zero','one','two','three','four','five','six','seven','eight'];
+const ELC = ['#1f6f6b','#7a4a9a','#b0602a','#3d7a3a','#8a6a1f','#4d5d8a','#8a3d5a','#5a6a6a'];
+const KC = { exact:'#2457a6', Le:'#2457a6', line2:'#2457a6', code:'#a8322d', codeTip:'#a8322d', L:'#a8322d', line5:'#a8322d',
+  kcode:'#a8322d', K:'#1f6f6b', k:'#1f6f6b', test:'#1f6f6b', P:'#b7791f', gap:'#6d2f63', hyp1:'#1f6f6b', hyp2:'#a8322d', hyp3:'#a8322d',
+  e1:ELC[0], e2:ELC[1], e3:ELC[2], e4:ELC[3], elements:'#5a6a6a' };
+const NS = 'http://www.w3.org/2000/svg';
+const $ = s => document.querySelector(s);
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const p = (t, a, b) => RM ? (t >= a ? 1 : 0) : clamp((t - a) / (b - a));
+const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const easeBack = x => { const c1 = 1.5, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+const lerp = (a, b, q) => a + (b - a) * q;
+function el(tag, cls, parent, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; if (parent) parent.appendChild(e); return e; }
+function sv(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function tx(parent, x, y, s, attrs = {}) { const e = sv('text', Object.assign({ x, y }, attrs), parent); e.textContent = s; return e; }
+function tint(hex, a) { const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255, m = c => Math.round(255 - (255 - c) * a); return `rgb(${m(r)},${m(g)},${m(b)})`; }
+const supn = s => String(s).replace(/-/g, '⁻').replace(/\d/g, d => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]);
+const sci = x => { const e = Math.floor(Math.log10(x)); return (x / 10 ** e).toFixed(1) + ' × 10' + supn(e) + ' N/m'; };
+const mm = m => (m * 1000).toFixed(3) + ' mm';
+const clock = t => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+function V() { const ex = S.P * L / (E * A); return { n: S.n, P: S.P, exact: ex, code: ex * S.n }; }
+const FMT = {
+  P: v => v.P + ' N', n: v => WORDS[v.n], nw: v => WORDS[v.n], ratio: v => WORDS[v.n], exact: v => mm(v.exact), code: v => mm(v.code),
+  kcode: () => sci(E * A / L), kright: v => sci(E * A * v.n / L), Le: v => (+(L / v.n).toFixed(3)) + ' m', Lval: () => '1 m',
+};
+const BIND_COLOR = { exact: 'c-blue', code: 'c-red', Le: 'c-blue' };
+const DRAG = { n: { min: 1, max: 8, step: 1, px: 22 }, P: { min: 200, max: 4000, step: 100, px: 6 } };
+
+/* ------------------------------------------------------------------ the paper, as a timed script */
+const DOC = [
+  { type: 'title', t0: 0 },
+  { type: 'h', t0: 1.2, num: 1, text: 'The question' },
+  { type: 'quote', t0: 1.6, t1: 3.6, who: 'Santiago, a minute ago', text: 'My bar code gives the wrong tip displacement. Why?' },
+  { type: 'p', id: 'p1', t0: 4, t1: 10, text: 'A steel [bar|bar] of length [{Lval}|Lbar] is fixed at a [wall|wall] and pulled at its [tip|tip] by a [force|P] of {P}. The code splits it into {n} [elements|elements].',
+    note: { t: 4.5, kind: 'ev', k: 'Reading', text: 'test_bar.py gives the inputs. Its test expects 0.050 mm and fails with 0.200 mm.' } },
+  { type: 'fig', id: 'f1', t0: 4.6, cap: '<b>Figure 1.</b> The bar as described in test_bar.py. Drawn from its inputs, not from a solve.' },
+  { type: 'p', id: 'p2', t0: 11, t1: 19.5, text: 'With <i>E</i> = 200 GPa and <i>A</i> = 10⁻⁴ m² the [hand formula|exact] gives a tip displacement of <i>PL</i>/<i>EA</i> = {exact}. The [code|code] reports {code}. ~soft:The code bar behaves as if it were too soft~, but a load or unit slip would look the same from here.',
+    note: { t: 16, kind: 'un', k: 'Not sure yet', text: 'Dotted words are guesses. Hover one to see what would settle it. My three candidate explanations sit in the left margin.' } },
+  { type: 'h', t0: 20.5, num: 2, text: 'Assembling the stiffness' },
+  { type: 'p', id: 'p3', t0: 21, t1: 27, text: 'Each element acts like a [spring|spring] of stiffness [<i>k</i>|k]. Assembly stamps every element’s two by two block onto the global [stiffness matrix <i>K</i>|K], and blocks that share a [node|node] add up.' },
+  { type: 'fig', id: 'f2', t0: 22, cap: '<b>Figure 2.</b> Assembly replayed from fem.py lines 4 to 6 with the code’s own <i>k</i>, four elements.' },
+  { type: 'p', id: 'p4', t0: 27.5, t1: 37.5, text: 'The [first|e1@e1], [second|e2@e2], [third|e3@e3] and [fourth|e4@e4] blocks land along the diagonal, so the inner nodes collect 2<i>k</i>. The [wall|wall@wall2] row and column go away because node zero cannot move. Every element uses [<i>k</i> = {kcode}|kcode@kcode].',
+    note: { t: 33, kind: 'ev', k: 'Evidence', text: 'The pattern of K matches the textbook, so if K is wrong it is in its values, not its shape.' } },
+  { type: 'h', t0: 38, num: 3, text: 'Following the displacement' },
+  { type: 'p', id: 'p5', t0: 38.5, t1: 47, text: 'Solving [<i>K</i>&#8202;<i>u</i> = <i>f</i>|K] walks along the bar one [node|node] at a time. Each node moves {exact} further than the one before, so the [code tip|codeTip@codeTip] ends at {code}. The [hand formula|exact@exact] ends at {exact}.' },
+  { type: 'fig', id: 'f3', t0: 39, cap: '<b>Figure 3.</b> Node displacements from the code’s own solve, in red, and from the hand formula, in blue. The bar under the axis marks where each node sits.' },
+  { type: 'p', id: 'p6', t0: 47.5, t1: 54.5, text: 'The [gap|gap@gap] is a factor of exactly {ratio}, and {ratio} is also the number of elements. [A unit slip|hyp3@unitslip] would give a power of ten, so I set it aside. Drag the {n} in this sentence and watch the gap follow it.',
+    note: { t: 51.5, kind: 'try', k: 'Try it', text: 'Drag the blue number left or right. Figures 1, 3 and every value in the text follow.' } },
+  { type: 'h', t0: 55, num: 4, text: 'The line that does it' },
+  { type: 'p', id: 'p7', t0: 55.5, t1: 62, text: 'I read [assemble|code] in fem.py from the top. The load goes only to the tip on [line 7|line7@line7], so [that explanation|hyp2] is out. But [line 5|line5@line5] computes each element’s stiffness from [<i>L</i>|L], the length of the whole bar.' },
+  { type: 'fig', id: 'f4', t0: 55.6, cap: '<b>Figure 4.</b> fem.py as I read it. The fold under line 5 is my annotation, not part of the file.' },
+  { type: 'p', id: 'p8', t0: 62.5, t1: 70, text: 'Unfolding line 5 shows the slip. [<i>L</i>|L@L] is {Lval}, the whole bar. [<i>Le</i>|Le@Le] is {Le}, one element. It is computed on [line 2|line2@line2] and never used again. ~cause:This looks like the whole bug~.',
+    note: { t: 67, kind: 'ev', k: 'Evidence', text: 'Le is assigned on line 2 and read nowhere in fem.py. Why it went unused I cannot tell without the history.' } },
+  { type: 'h', t0: 71, num: 5, text: 'A one letter fix' },
+  { type: 'prop', id: 'prop', t0: 71.5, t1: 77.5, text: 'Change one letter on line 5 so each element uses its own length. The load, the solver and the wall stay as they are. I expect the [tip|tip] to move from {code} to {exact}.',
+    note: { t: 74, kind: 'un', k: 'Nothing changed yet', text: 'This passage is a proposal tied to fem.py as I read it at 1:02. The file stays untouched until you approve.' } },
+  { type: 'h', t0: 85, num: 6, text: 'Running it again' },
+  { type: 'p', id: 'p9', t0: 85.5, t1: 88, text: 'With the approval I changed line 5 and reran the [tip test|test].' },
+  { type: 'fig', id: 'f5', t0: 86, cap: '<b>Figure 5.</b> Tip displacement from the rerun. The stretch is drawn on the ruler’s scale, far larger than real.' },
+  { type: 'p', id: 'p10', t0: 91.5, t1: 96, text: 'The [tip|tip] lands on {exact}, the [hand formula|exact] value. I reran it for every element count from one to eight and all of them agree.',
+    note: { t: 92, kind: 'ok', k: 'Checked', text: 'test_tip_displacement passed at 1:31. The dotted guess in section 1 is now solid.' } },
+  { type: 'h', t0: 97, num: 7, text: 'Your question' },
+  { type: 'qa', id: 'qa', t0: 97.5, t1: 101.5, text: 'Santiago pointed at [<i>K</i>|K] and asked' },
+  { type: 'p', id: 'p11', t0: 102, t1: 111.5, text: 'Springs in a row carry the same force, and their stretches add. A piece of bar {n} times shorter is {nw} times stiffer, so each [element|elements] should have <i>EA</i>/<i>Le</i>. The code gave every [spring|spring] the stiffness of the whole bar, <i>EA</i>/<i>L</i>. So every entry of [<i>K</i>|K] was {nw} times too small, and {nw} soft springs in a row stretch {nw} times as far.' },
+  { type: 'fig', id: 'f6', t0: 102.5, cap: '<b>Figure 6.</b> An illustration, not a computation. Stretches are drawn in the same ratio as the computed tips in figure 3.',
+    note: { t: 104, kind: 'src', k: 'Kind of picture', text: 'Figures 1 to 5 come from the inputs or the solver. This one only explains.' } },
+  { type: 'h', t0: 112, num: 8, text: 'What I checked and what I did not' },
+  { type: 'list', id: 'list', t0: 112.5, t1: 118, items: [
+    ['ok', 'The [tip|tip] matches the [hand formula|exact] for one to eight elements and any load.'],
+    ['ok', 'Line 5 is the only line I changed.'],
+    ['open', '~rest:Nothing else in fem.py uses L this way~. I only read assemble.'],
+    ['open', 'Bars with uneven elements would need one length per element. Not tested.'] ] },
+  { type: 'end', t0: 118.5, text: 'Done. Waiting for you.' },
+];
+const ACT = [[0,'reading','Reading your message'],[4,'reading','Reading test_bar.py for the inputs'],[11,'planning','Comparing the code result with the hand formula'],
+  [20.5,'reading','Reading how fem.py assembles K'],[38,'planning','Tracing the solve node by node'],[55.5,'reading','Reading assemble in fem.py, line by line'],
+  [71,'planning','Writing a proposal. Nothing is edited'],[T_WAIT,'waiting','Waiting for your approval'],[T_APPROVE,'editing','Editing fem.py, line 5'],
+  [85,'testing','Running test_tip_displacement'],[91.5,'testing','Rerunning for one to eight elements'],[97,'reading','Reading your question about K'],
+  [102,'planning','Answering at K'],[112,'planning','Writing what is checked and what is not'],[118.5,'waiting','Done. Waiting for you']];
+const HYP = [
+  { id: 'hyp1', text: 'Each element is too soft', conf: [[0,.35],[52,.6],[61,.85],[T_LAND,1]] },
+  { id: 'hyp2', text: 'The load is counted several times', conf: [[0,.3]], strikeCue: 'line7', why: 'Line 7 puts P only at the tip' },
+  { id: 'hyp3', text: 'A unit slip', conf: [[0,.2]], strikeCue: 'unitslip', why: 'It would give a power of ten' },
+];
+const RES = { soft: T_LAND, cause: T_LAND, rest: Infinity };
+const CHAPTERS = DOC.filter(b => b.type === 'h');
+
+/* ------------------------------------------------------------------ build the text */
+const UNITS = [];      // every timed word or value
+const CUE = {};        // named moments, taken from the word that carries them
+const HEDGE_T = {};
+const BLOCKS = [];
+const RE = /\[([^\]|]+)\|([\w]+)(?:@(\w+))?\]|~(\w+):([^~]+)~|\{(\w+)\}|(\S+)/g;
+function build(parent, text, list, cue) {
+  const re = new RegExp(RE.source, 'g'); let m, last = 0, first = true;
+  while ((m = re.exec(text))) {
+    if (m.index > last && !first) parent.appendChild(document.createTextNode(' '));
+    first = false; last = re.lastIndex;
+    const before = list.length;
+    if (m[1] != null) {
+      const w = el('span', 'nk', parent); w.dataset.k = m[2]; w.tabIndex = 0; w.setAttribute('role', 'button');
+      if (KC[m[2]]) w.style.setProperty('--kc', KC[m[2]]);
+      build(w, m[1], list, m[3]);
+    } else if (m[4] != null) {
+      const h = el('span', 'hg', parent); h.dataset.h = m[4]; build(h, m[5], list);
+      HEDGE_T[m[4]] = list[before];
+    } else if (m[6] != null) {
+      const name = m[6], d = DRAG[name];
+      const b = el('span', 'u ' + (d ? 'sc' : 'bv ' + (BIND_COLOR[name] || '')), parent); b.dataset.v = name;
+      if (d) { b.tabIndex = 0; b.setAttribute('role', 'slider'); b.setAttribute('aria-label', name === 'n' ? 'number of elements' : 'load P in newtons'); }
+      list.push({ el: b, state: -1 });
+    } else {
+      const w = el('span', 'u', parent, m[7]); list.push({ el: w, state: -1 });
+    }
+    if (cue && list.length > before) { list[before].cue = cue; cue = null; }
+  }
+}
+function timeUnits(list, t0, t1) {
+  let sStart = 0;
+  list.forEach((u, i) => {
+    u.t = t0 + (t1 - t0) * i / Math.max(1, list.length);
+    if (i > 0 && /[.?!]$/.test(list[i - 1].el.textContent)) sStart = i;
+    u.ts = list[sStart].t != null ? list[sStart].t : u.t;
+    if (RM) u.t = u.ts;
+    if (u.cue) CUE[u.cue] = u.t;
+    UNITS.push(u);
+  });
+}
+const paper = $('#paper');
+const FIG = {};
+let WRAPS = [];
+function buildDoc() {
+for (const b of DOC) {
+  const blk = el('section', 'blk off', paper); b.el = blk; BLOCKS.push(b);
+  if (b.id) blk.id = b.id;
+  const list = [];
+  if (b.type === 'title') {
+    el('h1', '', blk, 'Why the tip moves four times too far');
+    el('div', 'dek', blk, 'An investigation Claude writes while it works, for Santiago');
+    el('div', 'byline', blk, 'Claude &middot; for Santiago &middot; 10 December 2026');
+    el('div', 'scripted', blk, 'Every word, number and reply on this page is scripted to show the idea. No live model is behind it.');
+  } else if (b.type === 'h') {
+    el('h2', '', blk, `<span class="num">${b.num}</span>${b.text}`);
+  } else if (b.type === 'quote') {
+    const q = el('div', 'quote', blk); build(q, b.text, list); el('span', 'who', q, b.who);
+  } else if (b.type === 'p') {
+    build(el('p', '', blk), b.text, list);
+  } else if (b.type === 'fig') {
+    const f = el('figure', '', blk); FIG[b.id].build(f, b); el('figcaption', '', f, b.cap);
+  } else if (b.type === 'prop') {
+    buildProposal(blk, b, list);
+  } else if (b.type === 'qa') {
+    buildQA(blk, b, list);
+  } else if (b.type === 'list') {
+    const ul = el('ul', 'checks', blk);
+    b.items.forEach(([k, s]) => build(el('li', k, ul), s, list));
+  } else if (b.type === 'end') {
+    el('div', 'endline', blk, b.text);
+  }
+  if (b.note) { const n = el('aside', 'side off ' + b.note.kind, blk, `<span class="k">${b.note.k}</span>${b.note.text}`); b.noteEl = n; }
+  b.units = list;
+  if (list.length) timeUnits(list, b.t0, b.t1 || b.t0 + 1);
+}
+WRAPS = [...document.querySelectorAll('.nk, .hg')].map(e => { const us = e.querySelectorAll('.u'); const lastEl = us[us.length - 1]; return { el: e, last: UNITS.find(u => u.el === lastEl) || { state: 1 } }; });
+}
+
+/* ------------------------------------------------------------------ figure 1, the bar */
+FIG.f1 = {
+  build(f, b) {
+    this.t0 = b.t0; this.n = 0;
+    const s = sv('svg', { viewBox: '0 0 680 196', class: 'fsvg', role: 'img', 'aria-label': 'A bar fixed to a wall on the left, split into elements, pulled by a force at its right tip' }, f);
+    this.wall = sv('g', { 'data-k': 'wall' }, s);
+    sv('rect', { x: 66, y: 50, width: 20, height: 100, fill: '#f3f2ee' }, this.wall);
+    for (let i = 0; i < 9; i++) sv('line', { x1: 66, y1: 60 + i * 11, x2: 86, y2: 48 + i * 11, stroke: '#9a9aa0', 'stroke-width': 1.1 }, this.wall);
+    sv('line', { x1: 86, y1: 50, x2: 86, y2: 150, stroke: '#1b1b1f', 'stroke-width': 2.2 }, this.wall);
+    tx(this.wall, 76, 170, 'wall', { class: 'lab', 'text-anchor': 'middle' });
+    this.segG = sv('g', {}, s);
+    this.bar = sv('rect', { x: 86, y: 80, width: 0, height: 28, fill: 'none', stroke: '#1b1b1f', 'stroke-width': 1.6, 'data-k': 'bar' }, s);
+    this.nodeG = sv('g', {}, s);
+    this.arrow = sv('g', { 'data-k': 'P' }, s);
+    this.aLine = sv('line', { x1: 546, y1: 94, x2: 600, y2: 94, stroke: '#b7791f', 'stroke-width': 3 }, this.arrow);
+    this.aHead = sv('path', { d: '', fill: '#b7791f' }, this.arrow);
+    this.aLab = tx(this.arrow, 560, 70, '', { class: 'mt', fill: '#b7791f', style: 'fill:#b7791f' });
+    this.dim = sv('g', { 'data-k': 'Lbar' }, s);
+    sv('path', { d: 'M86 140v26M546 140v26M90 156H542', stroke: '#6c6c75', 'stroke-width': 1, fill: 'none' }, this.dim);
+    sv('path', { d: 'M90 156l8 -4v8zM542 156l-8 -4v8z', fill: '#6c6c75' }, this.dim);
+    sv('rect', { x: 286, y: 145, width: 60, height: 20, fill: '#fff' }, this.dim);
+    tx(this.dim, 316, 161, 'L = 1 m', { class: 'mt', 'text-anchor': 'middle', style: 'font-size:16px' });
+  },
+  rebuild(n) {
+    this.segG.innerHTML = ''; this.nodeG.innerHTML = ''; this.segs = []; this.nodes = [];
+    const w = 460 / n;
+    for (let i = 0; i < n; i++) {
+      const g = sv('g', { 'data-k': `elements e${i + 1}` }, this.segG);
+      sv('rect', { x: 86 + i * w, y: 80, width: w, height: 28, fill: tint(ELC[i], .22) }, g);
+      tx(g, 86 + (i + .5) * w, 99, String(i + 1), { 'text-anchor': 'middle', style: `font-size:14px;fill:${ELC[i]};font-weight:600` });
+      this.segs.push(g);
+    }
+    for (let i = 0; i <= n; i++) {
+      const g = sv('g', { 'data-k': i === n ? 'node tip' : 'node' }, this.nodeG);
+      sv('line', { x1: 86 + i * w, y1: 80, x2: 86 + i * w, y2: 108, stroke: '#1b1b1f', 'stroke-width': 1.2 }, g);
+      sv('circle', { cx: 86 + i * w, cy: 94, r: 4.5, fill: '#fff', stroke: '#1b1b1f', 'stroke-width': 1.5 }, g);
+      tx(g, 86 + i * w, 128, String(i), { class: 'lab-s', 'text-anchor': 'middle' });
+      this.nodes.push(g);
+    }
+  },
+  update(t, v) {
+    if (v.n !== this.n) { this.n = v.n; this.rebuild(v.n); }
+    const t0 = this.t0;
+    this.wall.style.opacity = p(t, t0, t0 + .8);
+    this.bar.setAttribute('width', 460 * ease(p(t, t0 + .5, t0 + 2)));
+    this.segs.forEach((g, i) => g.style.opacity = p(t, t0 + 2 + i * .3, t0 + 2.5 + i * .3));
+    this.nodes.forEach((g, i) => g.style.opacity = p(t, t0 + 2.2 + i * .25, t0 + 2.6 + i * .25));
+    const q = ease(p(t, t0 + 3.6, t0 + 4.5)), alen = clamp(20 + 50 * Math.sqrt(v.P / 1000), 30, 120) * q;
+    this.arrow.style.opacity = q > 0 ? 1 : 0;
+    this.aLine.setAttribute('x2', 546 + Math.max(0, alen - 10));
+    this.aHead.setAttribute('d', `M${546 + alen + 4} 94l-14 -7v14z`);
+    this.aLab.textContent = 'P = ' + v.P + ' N';
+    this.dim.style.opacity = p(t, t0 + 4.2, t0 + 5);
+  },
+};
+
+/* ------------------------------------------------------------------ figure 2, assembly into K */
+FIG.f2 = {
+  build(f, b) {
+    this.t0 = b.t0;
+    const s = sv('svg', { viewBox: '0 0 680 410', class: 'fsvg', role: 'img', 'aria-label': 'Four element blocks stamped onto the diagonal of a five by five stiffness matrix' }, f);
+    const X = 200, Y = 92, C = 52; this.X = X; this.Y = Y; this.C = C;
+    // bar strip with nodes over the matrix columns
+    this.strip = sv('g', {}, s);
+    for (let e = 0; e < 4; e++) {
+      const g = sv('g', { 'data-k': `elements e${e + 1}` }, this.strip);
+      sv('rect', { x: X + C / 2 + e * C, y: 22, width: C, height: 20, fill: tint(ELC[e], .28), stroke: '#1b1b1f', 'stroke-width': 1 }, g);
+    }
+    for (let j = 0; j < 5; j++) {
+      sv('circle', { cx: X + C / 2 + j * C, cy: 32, r: 4, fill: '#fff', stroke: '#1b1b1f', 'stroke-width': 1.4, 'data-k': 'node' }, this.strip);
+      tx(this.strip, X + C / 2 + j * C, 62, String(j), { class: 'lab-s', 'text-anchor': 'middle' });
+    }
+    tx(this.strip, X - 14, 37, 'bar', { class: 'lab', 'text-anchor': 'end' });
+    tx(this.strip, X - 14, 62, 'node', { class: 'lab-s', 'text-anchor': 'end' });
+    // matrix
+    this.mat = sv('g', { 'data-k': 'K' }, s);
+    sv('path', { d: `M${X - 4} ${Y - 4}h-8v${5 * C + 8}h8M${X + 5 * C + 4} ${Y - 4}h8v${5 * C + 8}h-8`, stroke: '#1b1b1f', 'stroke-width': 1.8, fill: 'none' }, this.mat);
+    tx(this.mat, X - 30, Y + 2.5 * C + 7, 'K =', { class: 'mt', 'text-anchor': 'end', style: 'font-size:22px' });
+    this.cells = [];
+    for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) {
+      const g = sv('g', {}, this.mat), x = X + j * C, y = Y + i * C;
+      const r = sv('rect', { x, y, width: C, height: C, fill: '#fff', stroke: '#eceae4' }, g);
+      const t1 = sv('polygon', { points: `${x},${y} ${x + C},${y} ${x},${y + C}`, fill: 'none' }, g);
+      const t2 = sv('polygon', { points: `${x + C},${y} ${x + C},${y + C} ${x},${y + C}`, fill: 'none' }, g);
+      const tt = tx(g, x + C / 2, y + C / 2 + 6, '', { 'text-anchor': 'middle', style: 'font-size:17px;font-style:italic' });
+      this.cells.push({ i, j, r, t1, t2, tt, key: '' });
+    }
+    // wall removal overlay
+    this.bc = sv('g', { 'data-k': 'wall' }, s);
+    sv('rect', { x: X, y: Y, width: 5 * C, height: C, fill: 'rgba(255,255,255,.78)' }, this.bc);
+    sv('rect', { x: X, y: Y + C, width: C, height: 4 * C, fill: 'rgba(255,255,255,.78)' }, this.bc);
+    sv('path', { d: `M${X} ${Y + C / 2}H${X + 5 * C}M${X + C / 2} ${Y}V${Y + 5 * C}`, stroke: '#a8322d', 'stroke-width': 1.6, 'stroke-dasharray': '5 4' }, this.bc);
+    tx(this.bc, X + 5 * C + 22, Y + C / 2 + 5, 'node 0 is fixed, so row and', { class: 'lab-s' });
+    tx(this.bc, X + 5 * C + 22, Y + C / 2 + 21, 'column 0 are removed', { class: 'lab-s' });
+    // legend, one element block
+    this.leg = sv('g', { 'data-k': 'k' }, s);
+    const lx = 512, ly = 190, c = 30;
+    [['k', 0, 0], ['−k', 0, 1], ['−k', 1, 0], ['k', 1, 1]].forEach(([s_, i, j]) => {
+      sv('rect', { x: lx + j * c, y: ly + i * c, width: c, height: c, fill: '#f6f5f1', stroke: '#dedbd3' }, this.leg);
+      tx(this.leg, lx + j * c + c / 2, ly + i * c + c / 2 + 5, s_, { 'text-anchor': 'middle', style: 'font-size:14px;font-style:italic' });
+    });
+    tx(this.leg, lx + c, ly - 10, 'one element block', { class: 'lab-s', 'text-anchor': 'middle' });
+    // k values
+    this.kc = tx(s, X, Y + 5 * C + 34, '', { style: 'font-size:16px;fill:#a8322d', 'data-k': 'kcode k' });
+    this.kr = tx(s, X, Y + 5 * C + 56, '', { style: 'font-size:16px;fill:#2457a6', 'data-k': 'Le k' });
+    this.kstrike = sv('line', { x1: X, y1: Y + 5 * C + 28, x2: X + 330, y2: Y + 5 * C + 28, stroke: '#a8322d', 'stroke-width': 1.3 }, s);
+    // flying stamps
+    this.stamps = [];
+    for (let e = 0; e < 4; e++) {
+      const g = sv('g', { 'data-k': `elements e${e + 1} k`, opacity: 0 }, s);
+      [['k', 0, 0], ['−k', 0, 1], ['−k', 1, 0], ['k', 1, 1]].forEach(([s_, i, j]) => {
+        sv('rect', { x: j * C, y: i * C, width: C, height: C, fill: tint(ELC[e], .35), stroke: ELC[e], 'stroke-width': 1.5 }, g);
+        tx(g, j * C + C / 2, i * C + C / 2 + 6, s_, { 'text-anchor': 'middle', style: `font-size:17px;font-style:italic;fill:${ELC[e]}` });
+      });
+      this.stamps.push(g);
+    }
+  },
+  update(t) {
+    if (!this.words) this.words = [1, 2, 3, 4].map(i => document.querySelector(`#p4 .nk[data-k="e${i}"]`));
+    const t0 = this.t0, X = this.X, Y = this.Y, C = this.C;
+    this.strip.style.opacity = p(t, t0, t0 + .8);
+    this.mat.style.opacity = p(t, t0 + .6, t0 + 1.4);
+    const landed = [];
+    for (let e = 0; e < 4; e++) {
+      const ce = Math.max((CUE['e' + (e + 1)] || 30) - .3, (CUE.e1 || 28) - .3 + e * 1.35), q = ease(p(t, ce, ce + 1.1));
+      const word = this.words ? this.words[e] : null; if (word) word.classList.toggle('fly', t >= ce && t < ce + 1.6);
+      const g = this.stamps[e];
+      if (t < ce || q >= 1) { g.setAttribute('opacity', 0); }
+      else {
+        const sx = X + C / 2 + e * C + C / 2 - C * .35, sy = 22, ex = X + e * C, ey = Y + e * C;
+        const sc = lerp(.35, 1, q);
+        g.setAttribute('opacity', 1);
+        g.setAttribute('transform', `translate(${lerp(sx, ex, q)} ${lerp(sy, ey, q)}) scale(${sc})`);
+      }
+      landed.push(t >= ce + 1.1 || (RM && t >= ce));
+    }
+    for (const c of this.cells) {
+      const contrib = [];
+      for (let e = 0; e < 4; e++) if (landed[e] && c.i >= e && c.i <= e + 1 && c.j >= e && c.j <= e + 1) contrib.push(e);
+      const coef = contrib.length === 0 ? 0 : (c.i === c.j ? contrib.length : -contrib.length);
+      const key = contrib.join(',');
+      if (key === c.key) continue;
+      c.key = key;
+      c.tt.textContent = coef === 0 ? '' : coef === 1 ? 'k' : coef === -1 ? '−k' : coef + 'k';
+      c.t1.setAttribute('fill', contrib.length ? tint(ELC[contrib[0]], .3) : 'none');
+      c.t2.setAttribute('fill', contrib.length ? tint(ELC[contrib[contrib.length - 1]], .3) : 'none');
+      if (contrib.length && !RM && S.playing) c.tt.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350 });
+    }
+    const cw = CUE.wall2 || 33;
+    this.bc.style.opacity = p(t, cw, cw + .8);
+    const ck = CUE.kcode || 36;
+    this.kc.style.opacity = p(t, ck, ck + .6);
+    this.kc.textContent = 'k = EA/L = ' + sci(E * A / L) + ', as the code computes it';
+    const fixed = t >= T_FIX;
+    this.kstrike.style.opacity = fixed ? 1 : 0;
+    this.kr.style.opacity = fixed ? 1 : 0;
+    this.kr.textContent = 'after the fix  k = EA/Le = ' + sci(E * A * 4 / L);
+  },
+};
+
+/* ------------------------------------------------------------------ figure 3, tracing the displacement */
+function niceMax(x) { const e = Math.pow(10, Math.floor(Math.log10(x))); for (const m of [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (m * e >= x) return m * e; return 10 * e; }
+FIG.f3 = {
+  build(f, b) {
+    this.t0 = b.t0; this.sig = '';
+    this.s = sv('svg', { viewBox: '0 0 680 330', class: 'fsvg', role: 'img', 'aria-label': 'Displacement along the bar. The code line rises four times higher than the hand formula line' }, f);
+    this.axes = sv('g', {}, this.s); this.blue = sv('g', { 'data-k': 'exact' }, this.s); this.red = sv('g', { 'data-k': 'code codeTip' }, this.s);
+    this.brace = sv('g', { 'data-k': 'gap' }, this.s); this.barG = sv('g', {}, this.s);
+  },
+  geom(v) { const ymax = niceMax(v.code * 1000 * 1.12); return { x0: 90, x1: 470, yb: 250, yt: 30, ymax, X: x => 90 + 380 * x, Y: u => 250 - 220 * (u * 1000) / ymax }; },
+  rebuild(v) {
+    const g = this.geom(v); this.g = g;
+    for (const k of ['axes', 'blue', 'red', 'brace', 'barG']) this[k].innerHTML = '';
+    // axes
+    sv('line', { x1: g.x0, y1: g.yb, x2: g.x1 + 10, y2: g.yb, stroke: '#1b1b1f' }, this.axes);
+    sv('line', { x1: g.x0, y1: g.yb, x2: g.x0, y2: g.yt - 6, stroke: '#1b1b1f' }, this.axes);
+    const raw = g.ymax / 5, e10 = Math.pow(10, Math.floor(Math.log10(raw))), step = [1, 2, 2.5, 5, 10].map(m => m * e10).find(m => m >= raw - 1e-12);
+    for (let i = 0; i * step <= g.ymax + 1e-9; i++) {
+      const val = i * step, y = g.yb - 220 * val / g.ymax;
+      sv('line', { x1: g.x0 - 5, y1: y, x2: g.x0, y2: y, stroke: '#1b1b1f' }, this.axes);
+      if (i) sv('line', { x1: g.x0, y1: y, x2: g.x1, y2: y, stroke: '#f0eee9' }, this.axes);
+      tx(this.axes, g.x0 - 9, y + 5, +val.toFixed(4) + '', { class: 'lab-s', 'text-anchor': 'end' });
+    }
+    tx(this.axes, 26, 140, 'displacement, mm', { class: 'lab', 'text-anchor': 'middle', transform: 'rotate(-90 26 140)' });
+    tx(this.axes, g.x1, 322, 'position along the bar', { class: 'lab-s', 'text-anchor': 'end' });
+    // the bar under the axis, nodes aligned with x
+    const n = v.n;
+    for (let i = 0; i < n; i++) sv('rect', { x: g.X(i / n), y: 266, width: 380 / n, height: 14, fill: tint(ELC[i], .25), stroke: '#1b1b1f', 'stroke-width': .8, 'data-k': `elements e${i + 1}` }, this.barG);
+    for (let i = 0; i <= n; i++) { sv('circle', { cx: g.X(i / n), cy: 273, r: 3.4, fill: '#fff', stroke: '#1b1b1f', 'stroke-width': 1.2, 'data-k': 'node' }, this.barG); tx(this.barG, g.X(i / n), 298, String(i), { class: 'lab-s', 'text-anchor': 'middle' }); }
+    tx(this.barG, g.x0 - 9, 277, 'node', { class: 'lab-s', 'text-anchor': 'end' });
+    // blue, hand formula
+    this.bLine = sv('line', { x1: g.X(0), y1: g.Y(0), x2: g.X(0), y2: g.Y(0), stroke: '#2457a6', 'stroke-width': 2.6 }, this.blue);
+    this.bDots = []; for (let i = 1; i <= n; i++) this.bDots.push(sv('circle', { cx: g.X(i / n), cy: g.Y(v.exact * i / n), r: 3.6, fill: '#fff', stroke: '#2457a6', 'stroke-width': 1.6 }, this.blue));
+    this.bLab = tx(this.blue, g.X(1) + 30, g.Y(v.exact) + 5 + (g.Y(v.exact) - g.Y(v.code) < 40 ? 22 : 0), 'hand formula ' + mm(v.exact), { style: 'font-size:15px;fill:#2457a6' });
+    // red, the code
+    this.rLine = sv('polyline', { points: '', fill: 'none', stroke: '#a8322d', 'stroke-width': 2.6 }, this.red);
+    this.rDots = []; for (let i = 1; i <= n; i++) this.rDots.push(sv('circle', { cx: g.X(i / n), cy: g.Y(v.exact * i), r: 4.4, fill: '#a8322d' }, this.red));
+    this.rLab = tx(this.red, g.X(1) + 30, g.Y(v.code) + 5, 'code ' + mm(v.code), { style: 'font-size:15px;fill:#a8322d' });
+    // brace showing the factor
+    const bx = g.X(1) + 16, ya = g.Y(v.exact), yb = g.Y(v.code);
+    sv('path', { d: `M${bx - 6} ${ya}h6V${yb}h-6`, fill: 'none', stroke: '#6d2f63', 'stroke-width': 1.6 }, this.brace);
+        tx(this.brace, bx + 14, (ya + yb) / 2 + 2, WORDS[n] + ' times', { style: 'font-size:17px;fill:#6d2f63;font-style:italic' });
+    tx(this.brace, bx + 14, (ya + yb) / 2 + 20, 'the element count', { style: 'font-size:13px;fill:#6d2f63' });
+  },
+  update(t, v) {
+    const sig = v.n + ',' + v.P; if (sig !== this.sig) { this.sig = sig; this.rebuild(v); }
+    const g = this.g, n = v.n, t0 = this.t0;
+    this.axes.style.opacity = p(t, t0, t0 + .8); this.barG.style.opacity = p(t, t0 + .3, t0 + 1.1);
+    const tA = t0 + 1.5, tB = Math.max(tA + 1, (CUE.codeTip || 44) + .2);
+    const reach = RM ? (t >= tA ? n : 0) : clamp((t - tA) / (tB - tA)) * n;
+    const pts = [[g.X(0), g.Y(0)]];
+    for (let i = 1; i <= n; i++) {
+      const on = reach >= i; this.rDots[i - 1].style.opacity = on ? 1 : 0;
+      if (on) pts.push([g.X(i / n), g.Y(v.exact * i)]);
+      else if (reach > i - 1) { const f = reach - (i - 1); pts.push([g.X((i - 1 + f) / n), g.Y(v.exact * (i - 1 + f))]); }
+    }
+    this.rLine.setAttribute('points', pts.map(q => q.join(',')).join(' '));
+    this.rLab.style.opacity = p(t, tB - .2, tB + .4);
+    const cb = CUE.exact || 46, qb = ease(p(t, cb, cb + 1));
+    this.bLine.setAttribute('x2', g.X(qb)); this.bLine.setAttribute('y2', g.Y(v.exact * qb));
+    this.bDots.forEach((d, i) => d.style.opacity = qb >= (i + 1) / n - .001 ? 1 : 0);
+    this.bLab.style.opacity = p(t, cb + .7, cb + 1.2);
+    const cg = CUE.gap || 48; this.brace.style.opacity = p(t, cg, cg + .7);
+  },
+};
+
+/* ------------------------------------------------------------------ figure 4, the code and its fold */
+const CODE = [
+  ['<span class="kw">def</span> assemble(n_el, E, A, L, P):', 'build K, solve, return node moves'],
+  ['    <span class="tk tkLe" data-k="Le line2">Le</span> = L / n_el', 'length of one element'],
+  ['    K = np.zeros((n_el + 1, n_el + 1))', 'one row and column per node'],
+  ['    <span class="kw">for</span> e <span class="kw">in</span> range(n_el):', 'visit each element'],
+  ['        k = E * A / <span class="tk tkL" data-k="L">L</span><span class="ins">e</span>', 'element stiffness'],
+  ['        K[e:e+2, e:e+2] += k * KE', 'add its two by two block'],
+  ['    f = np.zeros(n_el + 1); f[-1] = P', 'load only at the tip'],
+  ['    u = np.zeros(n_el + 1)', 'node 0 stays at the wall'],
+  ['    u[1:] = np.linalg.solve(K[1:, 1:], f[1:])', 'solve the free nodes'],
+  ['    <span class="kw">return</span> u', 'u[-1] is the tip'],
+];
+FIG.f4 = {
+  build(f, b) {
+    this.t0 = b.t0; this.n = 0;
+    const c = el('div', 'code', f); c.setAttribute('aria-label', 'fem.py, function assemble'); this.c = c;
+    this.band = el('div', 'band', c);
+    this.lines = CODE.map(([code, cm], i) => {
+      const ln = el('div', 'ln' + (i === 4 ? ' l5' : ''), c, `<span class="no">${i + 1}</span><span class="cd">${code}</span><span class="cm"># ${cm}</span>`);
+      ln.dataset.k = i === 4 ? 'line5' : i === 1 ? 'line2' : i === 6 ? 'line7' : 'code';
+      if (i === 4) { el('span', 'ed', ln, 'edited after approval'); this.fold = el('div', 'fold', c); }
+      return ln;
+    });
+    this.tkL = c.querySelector('.tkL'); this.tkLe = c.querySelector('.tkLe'); this.ins = c.querySelector('.ins');
+    this.fs = sv('svg', { viewBox: '0 0 600 132' }, this.fold);
+  },
+  rebuildFold(n) {
+    const s = this.fs; s.innerHTML = ''; const x0 = 60, len = 440, w = len / n;
+    this.fL = sv('g', { 'data-k': 'L' }, s);
+    sv('path', { d: `M${x0} 40v-12H${x0 + len}v12`, fill: 'none', stroke: '#a8322d', 'stroke-width': 1.6 }, this.fL);
+    tx(this.fL, x0 + len / 2, 18, 'L = 1 m, the whole bar, what line 5 uses', { 'text-anchor': 'middle', style: 'font-size:14px;fill:#a8322d' });
+    for (let i = 0; i < n; i++) sv('rect', { x: x0 + i * w, y: 48, width: w, height: 18, fill: tint(ELC[i], .25), stroke: '#1b1b1f', 'stroke-width': .9, 'data-k': `elements e${i + 1}` }, s);
+    sv('rect', { x: x0 - 12, y: 40, width: 12, height: 34, fill: '#f0efeb', stroke: '#1b1b1f', 'stroke-width': .9, 'data-k': 'wall' }, s);
+    this.fLe = sv('g', { 'data-k': 'Le' }, s);
+    sv('path', { d: `M${x0} 74v12H${x0 + w}v-12`, fill: 'none', stroke: '#2457a6', 'stroke-width': 1.8 }, this.fLe);
+    tx(this.fLe, x0, 106, `Le = ${+(L / n).toFixed(3)} m, one element, what it should use`, { style: 'font-size:14px;fill:#2457a6' });
+  },
+  update(t, v) {
+    if (v.n !== this.n) { this.n = v.n; this.rebuildFold(v.n); }
+    const t0 = this.t0, scanA = t0 + .2, scanB = t0 + 3.4, c5 = CUE.line5 || 60;
+    let line = -1, cls = '';
+    if (t >= scanA && t < c5) line = Math.min(9, Math.floor((RM ? 1 : clamp((t - scanA) / (scanB - scanA))) * 10));
+    if (t >= scanB && t < c5) line = 6;
+    if (t >= c5) { line = 4; cls = 'hit'; }
+    const fixed = t >= T_FIX;
+    if (fixed) cls = 'fixed';
+    if (line < 0) this.band.style.opacity = 0;
+    else {
+      const ln = this.lines[line];
+      this.band.style.opacity = 1; this.band.style.top = ln.offsetTop + 'px'; this.band.className = 'band ' + cls;
+    }
+    const cL = CUE.L || 64, cLe = CUE.Le || 66, c2 = CUE.line2 || 68;
+    this.tkL.classList.toggle('on', t >= (CUE.line5 || 60) + .4 && !fixed);
+    this.tkLe.classList.toggle('on', t >= c2);
+    const q = ease(p(t, cL - .2, cL + 1));
+    this.fold.style.height = (132 * q) + 'px';
+    this.fLe.style.opacity = p(t, cLe, cLe + .6);
+    this.fL.style.opacity = fixed ? .35 : 1;
+    const wasOn = this.ins.classList.contains('on');
+    this.ins.classList.toggle('on', fixed);
+    if (fixed && !wasOn && !RM && S.playing) this.ins.animate([{ transform: 'scale(2.2)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 600, easing: 'cubic-bezier(.2,1.4,.4,1)' });
+    this.lines[4].classList.toggle('edited', fixed);
+  },
+};
+
+/* ------------------------------------------------------------------ figure 5, the tip lands */
+FIG.f5 = {
+  build(f, b) {
+    this.t0 = b.t0; this.sig = '';
+    this.s = sv('svg', { viewBox: '0 0 680 236', class: 'fsvg', role: 'img', 'aria-label': 'The bar tip slides back along a ruler from the old code value and lands on the hand formula value' }, f);
+    this.g = sv('g', {}, this.s);
+  },
+  rebuild(v) {
+    const s = this.g; s.innerHTML = '';
+    const umax = niceMax(v.code * 1000 * 1.1); this.umax = umax;
+    const R0 = 236, RL = 400, X = u => R0 + RL * (u * 1000) / umax; this.X = X;
+    const wall = sv('g', { 'data-k': 'wall' }, s);
+    sv('rect', { x: 36, y: 50, width: 18, height: 70, fill: '#f3f2ee' }, wall);
+    for (let i = 0; i < 6; i++) sv('line', { x1: 36, y1: 60 + i * 11, x2: 54, y2: 48 + i * 11, stroke: '#9a9aa0', 'stroke-width': 1.1 }, wall);
+    sv('line', { x1: 54, y1: 50, x2: 54, y2: 120, stroke: '#1b1b1f', 'stroke-width': 2.2 }, wall);
+    this.barG = sv('g', { 'data-k': 'bar' }, s);
+    this.segs = []; for (let i = 0; i < v.n; i++) this.segs.push(sv('rect', { y: 72, height: 26, fill: tint(ELC[i], .25), stroke: '#1b1b1f', 'stroke-width': 1 }, this.barG));
+    sv('line', { x1: R0, y1: 60, x2: R0, y2: 160, stroke: '#b8b8c0', 'stroke-dasharray': '3 3' }, s);
+    tx(s, R0, 52, 'tip before loading', { class: 'lab-s', 'text-anchor': 'middle' });
+    // ruler
+    sv('line', { x1: R0, y1: 160, x2: R0 + RL, y2: 160, stroke: '#1b1b1f' }, s);
+    for (let i = 0; i <= 10; i++) { const x = R0 + RL * i / 10; sv('line', { x1: x, y1: 160, x2: x, y2: i % 5 ? 165 : 169, stroke: '#1b1b1f' }, s); if (i % 5 === 0) tx(s, x, 186, +(umax * i / 10).toFixed(3) + ' mm', { class: 'lab-s', 'text-anchor': 'middle' }); }
+    const ex = sv('g', { 'data-k': 'exact' }, s);
+    sv('path', { d: `M${X(v.exact)} 140v22`, stroke: '#2457a6', 'stroke-width': 3 }, ex);
+    tx(ex, X(v.exact), 206, 'hand formula ' + mm(v.exact), { 'text-anchor': 'middle', style: 'font-size:14.5px;fill:#2457a6' });
+    this.ghost = sv('g', { 'data-k': 'code' }, s);
+    sv('path', { d: `M${X(v.code)} 140v22`, stroke: '#a8322d', 'stroke-width': 2, 'stroke-dasharray': '3 2' }, this.ghost);
+    tx(this.ghost, X(v.code), 206, 'before the fix ' + mm(v.code), { 'text-anchor': 'middle', style: 'font-size:14.5px;fill:#a8322d' });
+    this.mark = sv('g', { 'data-k': 'tip codeTip' }, s);
+    sv('line', { x1: 0, y1: 66, x2: 0, y2: 160, stroke: '#1b1b1f', 'stroke-width': 1.4 }, this.mark);
+    this.dot = sv('circle', { cx: 0, cy: 160, r: 6, fill: '#a8322d' }, this.mark);
+    this.ring = sv('circle', { cx: 0, cy: 160, r: 6, fill: 'none', stroke: '#2457a6', 'stroke-width': 2, opacity: 0 }, this.mark);
+    this.read = tx(s, 640, 34, '', { 'text-anchor': 'end', style: 'font-size:20px;font-variant-numeric:tabular-nums' });
+    this.test = tx(s, R0, 228, 'test_tip_displacement passed, 0.0500 mm', { class: 'mono', style: 'fill:#1f6f6b', 'data-k': 'test' });
+  },
+  update(t, v) {
+    const sig = v.n + ',' + v.P; if (sig !== this.sig) { this.sig = sig; this.rebuild(v); }
+    const q = RM ? (t >= T_SLIDE ? 1 : 0) : easeBack(clamp((t - T_SLIDE) / (T_LAND - T_SLIDE)));
+    const u = lerp(v.code, v.exact, q), x = this.X(u);
+    const w = (x - 54) / v.n;
+    this.segs.forEach((r, i) => { r.setAttribute('x', 54 + i * w); r.setAttribute('width', w); });
+    this.mark.setAttribute('transform', `translate(${x} 0)`);
+    const landed = t >= T_LAND;
+    this.dot.setAttribute('fill', landed ? '#2457a6' : '#a8322d');
+    this.read.textContent = 'tip  ' + mm(u);
+    this.read.style.fill = landed ? '#2457a6' : '#a8322d';
+    this.ghost.style.opacity = landed ? .55 : 1;
+    this.test.style.opacity = p(t, T_LAND + .5, T_LAND + 1);
+    if (landed && !this.rang && S.playing && !RM) {
+      this.rang = true;
+      this.ring.animate([{ r: 6, opacity: .9 }, { r: 30, opacity: 0 }], { duration: 900, easing: 'ease-out' });
+      this.ring.animate([{ opacity: .9 }, { opacity: 0 }], { duration: 900 });
+    }
+    if (!landed) this.rang = false;
+  },
+};
+
+/* ------------------------------------------------------------------ figure 6, springs in a row */
+function zig(x0, x1, y, coils, amp) {
+  const lead = Math.min(8, (x1 - x0) * .12), a = x0 + lead, b = x1 - lead, step = (b - a) / (coils * 2);
+  let d = `M${x0} ${y}H${a}`; for (let i = 0; i < coils * 2; i++) d += `L${a + step * (i + .5)} ${y + (i % 2 ? amp : -amp)}`; return d + `L${b} ${y}H${x1}`;
+}
+FIG.f6 = {
+  build(f, b) { this.t0 = b.t0; this.sig = ''; this.s = sv('svg', { viewBox: '0 0 680 272', class: 'fsvg', role: 'img', 'aria-label': 'Two rows of springs in series. The soft row stretches four times as far as the stiff row' }, f); },
+  rebuild(v) {
+    const s = this.s; s.innerHTML = ''; this.rows = [];
+    [[80, '#a8322d', 'as coded, every spring EA/L', 'code', 160], [200, '#2457a6', 'as fixed, every spring EA/Le', 'exact', 160 / v.n]].forEach(([y, col, lab, key, stretch]) => {
+      const g = sv('g', { 'data-k': key }, s);
+      sv('rect', { x: 34, y: y - 30, width: 14, height: 60, fill: '#f3f2ee' }, g);
+      sv('line', { x1: 48, y1: y - 30, x2: 48, y2: y + 30, stroke: '#1b1b1f', 'stroke-width': 2 }, g);
+      tx(g, 48, y - 40, lab, { style: `font-size:15px;fill:${col}` });
+      const springs = []; for (let i = 0; i < v.n; i++) springs.push(sv('path', { d: '', fill: 'none', stroke: col, 'stroke-width': 1.8, 'data-k': 'spring' }, g));
+      const block = sv('rect', { y: y - 13, width: 14, height: 26, fill: '#fff', stroke: '#1b1b1f', 'stroke-width': 1.4 }, g);
+      const arr = sv('path', { d: '', fill: '#b7791f', 'data-k': 'P' }, g);
+      const rest = sv('line', { x1: 0, y1: y + 22, x2: 0, y2: y + 40, stroke: '#9a9aa0', 'stroke-dasharray': '2 2' }, g);
+      const dim = sv('path', { d: '', fill: 'none', stroke: col, 'stroke-width': 1.3 }, g);
+      const dl = tx(g, 0, y + 56, '', { style: `font-size:14px;fill:${col}` });
+      this.rows.push({ y, springs, block, arr, rest, dim, dl, stretch, key });
+    });
+  },
+  update(t, v) {
+    const sig = v.n + ',' + v.P; if (sig !== this.sig) { this.sig = sig; this.rebuild(v); }
+    const t0 = this.t0, q = ease(p(t, t0 + 1.5, t0 + 6)); this.s.style.opacity = p(t, t0, t0 + .8);
+    const L0 = 380, n = v.n;
+    for (const r of this.rows) {
+      const each = (L0 + r.stretch * q) / n;
+      r.springs.forEach((sp, i) => sp.setAttribute('d', zig(48 + i * each, 48 + (i + 1) * each, r.y, n > 5 ? 4 : 6, 10)));
+      const xe = 48 + n * each;
+      r.block.setAttribute('x', xe);
+      r.arr.setAttribute('d', `M${xe + 14} ${r.y - 2}h${34}v-6l12 8l-12 8v-6h-34z`);
+      r.rest.setAttribute('x1', 48 + L0); r.rest.setAttribute('x2', 48 + L0);
+      r.dim.setAttribute('d', `M${48 + L0} ${r.y + 31}H${xe}`);
+      r.dl.setAttribute('x', 48 + L0 + 4);
+      r.dl.textContent = q > .05 ? 'tip moves ' + (r.key === 'code' ? mm(v.code) : mm(v.exact)) : '';
+    }
+  },
+};
+
+/* ------------------------------------------------------------------ proposal passage */
+function buildProposal(blk, b, list) {
+  const d = el('div', 'prop', blk); b.box = d;
+  b.head = el('div', 'ph', d, 'Proposed edit, waiting for Santiago');
+  el('div', 'diff', d, '<div class="del">5    k = E * A / L</div><div class="add">5    k = E * A / L<b>e</b></div>');
+  build(el('p', '', d), b.text, list);
+  const acts = el('div', 'acts', d);
+  b.yes = el('button', 'yes', acts, 'Approve the edit'); b.no = el('button', '', acts, 'Not yet'); b.why = el('button', '', acts, 'Ask about it');
+  b.state = el('span', 'state', acts, '');
+  b.heldEl = el('div', 'held', d, ''); b.heldEl.hidden = true;
+  b.cursor = el('div', 'cursor', d, '<svg viewBox="0 0 20 24" width="20" height="24"><path d="M2 2l15 11-7 1 4 8-3 1-4-8-5 5z" fill="#fff" stroke="#1b1b1f" stroke-width="1.4"/></svg><span>Santiago, scripted</span>');
+  b.yes.addEventListener('click', () => { S.approver = 'you'; S.held = false; b.heldEl.hidden = true; if (S.t < T_APPROVE) seek(T_APPROVE); play(true); });
+  b.no.addEventListener('click', () => {
+    S.held = true; pause(); b.heldEl.hidden = false;
+    b.heldEl.textContent = 'Held. fem.py stays as it is. Press Approve when you are ready, or press play to let the scripted Santiago approve.';
+  });
+  b.why.addEventListener('click', ev => openAsk('proposal', ev.currentTarget));
+}
+function updateProposal(b, t) {
+  const ok = t >= T_APPROVE, open = t >= T_WAIT && !ok;
+  b.box.classList.toggle('ok', ok);
+  const who = S.approver === 'you' ? 'you' : 'Santiago (scripted)';
+  b.head.textContent = ok ? `Approved by ${who} at ${clock(T_APPROVE)}, applied to fem.py line 5` : 'Proposed edit, waiting for Santiago';
+  [b.yes, b.no, b.why].forEach(x => { x.style.display = ok ? 'none' : ''; });
+  b.yes.disabled = b.no.disabled = !(t >= b.t0 + 1);
+  b.state.textContent = ok ? 'Edit applied. Test running next.' : open ? 'Waiting. Nothing happens to fem.py until you approve.' : '';
+  if (ok) b.heldEl.hidden = true;
+  if (b.noteEl) b.noteEl.innerHTML = ok ? `<span class="k">Changed</span>Approved by ${who} at ${clock(T_APPROVE)}. The edit touched only line 5 of fem.py.`
+    : '<span class="k">Nothing changed yet</span>This passage is a proposal tied to fem.py as I read it at 1:02. The file stays untouched until you approve.';
+  if (b.noteEl) b.noteEl.className = b.noteEl.className.replace(/\b(un|ok)\b/, ok ? 'ok' : 'un');
+  // the scripted pointer of Santiago moving to Approve
+  const a = T_WAIT + 1.5, c = T_APPROVE - .2;
+  if (t >= a && t < T_APPROVE + .6 && !RM && S.approver !== 'you') {
+    const tgt = ok ? b.state : b.yes;
+    const q = ease(clamp((t - a) / (c - a)));
+    const ex = tgt.offsetLeft + 30, ey = tgt.offsetTop + tgt.offsetHeight / 2;
+    b.cursor.style.opacity = 1;
+    b.cursor.style.left = lerp(ex + 260, ex, q) + 'px'; b.cursor.style.top = lerp(ey - 70, ey, q) + 'px';
+    b.cursor.style.transform = t > c && t < T_APPROVE ? 'scale(.85)' : 'none';
+  } else b.cursor.style.opacity = 0;
+}
+
+/* ------------------------------------------------------------------ Santiago's question, pointing at K */
+function buildQA(blk, b, list) {
+  const w = el('div', 'qa', blk);
+  const s = sv('svg', { viewBox: '0 0 210 150', role: 'img', 'aria-label': 'A small copy of K, circled by Santiago' }, w); b.svg = s;
+  const g = sv('g', { 'data-k': 'K' }, s), X = 46, Y = 26, C = 30;
+  sv('path', { d: `M${X - 3} ${Y - 3}h-6v${4 * C + 6}h6M${X + 4 * C + 3} ${Y - 3}h6v${4 * C + 6}h-6`, stroke: '#1b1b1f', fill: 'none', 'stroke-width': 1.4 }, g);
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+    const v = i === j ? (i === 3 ? 'k' : '2k') : Math.abs(i - j) === 1 ? '−k' : '';
+    sv('rect', { x: X + j * C, y: Y + i * C, width: C, height: C, fill: v ? '#f2f7f6' : '#fff', stroke: '#eceae4' }, g);
+    tx(g, X + j * C + C / 2, Y + i * C + C / 2 + 5, v, { 'text-anchor': 'middle', style: 'font-size:13px;font-style:italic' });
+  }
+  tx(g, X - 14, Y + 2 * C + 6, 'K', { 'text-anchor': 'end', class: 'mt' });
+  b.circ = sv('ellipse', { cx: X + 2 * C, cy: Y + 2 * C, rx: 84, ry: 70, fill: 'none', stroke: '#6d2f63', 'stroke-width': 2.2, pathLength: 1, 'stroke-dasharray': '1 1', 'stroke-dashoffset': 1, transform: `rotate(-8 ${X + 2 * C} ${Y + 2 * C})` }, s);
+  b.cur = sv('g', {}, s);
+  sv('path', { d: 'M0 0l13 10-6 1 4 7-3 1-4-7-4 4z', fill: '#fff', stroke: '#1b1b1f', 'stroke-width': 1.2 }, b.cur);
+  const r = sv('rect', { x: 12, y: 15, width: 62, height: 16, rx: 2, fill: '#6d2f63' }, b.cur); tx(b.cur, 16, 27, 'Santiago', { style: 'font-size:12px;fill:#fff' });
+  const q = el('div', 'qtext', w); build(q, b.text, list);
+  b.qq = el('span', 'qq', q, '“Why does this make it four times too soft?”');
+}
+function updateQA(b, t) {
+  const t0 = b.t0, q = ease(p(t, t0, t0 + 1.8));
+  b.cur.setAttribute('transform', `translate(${lerp(200, 120, q)} ${lerp(150, 80, q)})`);
+  b.cur.style.opacity = t >= t0 ? 1 : 0;
+  b.circ.setAttribute('stroke-dashoffset', 1 - ease(p(t, t0 + 1.8, t0 + 3)));
+  b.qq.style.visibility = t >= t0 + 3 ? 'visible' : 'hidden';
+}
+
+buildDoc();
+
+/* ------------------------------------------------------------------ left panel */
+const hypsEl = $('#hyps');
+for (const h of HYP) {
+  const li = el('li', '', hypsEl, `<span class="ht" data-k="${h.id}">${h.text}</span><span class="meter">${'<i></i>'.repeat(5)}</span><span class="cw"></span><span class="why"></span>`);
+  h.li = li; h.ticks = [...li.querySelectorAll('.meter i')]; h.cw = li.querySelector('.cw'); h.why_ = li.querySelector('.why');
+}
+const verbEls = [...document.querySelectorAll('#verbs li')];
+let lastDoing = '';
+function updateLeft(t) {
+  let a = ACT[0]; for (const x of ACT) if (t >= x[0]) a = x;
+  verbEls.forEach(li => { li.classList.toggle('on', li.dataset.v === a[1] && a[1] !== 'waiting'); li.classList.toggle('wait', li.dataset.v === a[1] && a[1] === 'waiting'); });
+  const doing = a[2] + (a[1] === 'waiting' && t >= T ? '' : '');
+  if (doing !== lastDoing) { lastDoing = doing; $('#doing').textContent = doing; $('#topnow').textContent = 'Claude now, ' + doing.charAt(0).toLowerCase() + doing.slice(1); }
+  const shown = HEDGE_T.soft ? HEDGE_T.soft.t : 16;
+  for (const h of HYP) {
+    h.li.style.opacity = t >= shown ? 1 : 0;
+    let c = 0; for (const [tt, v] of h.conf) if (t >= tt) c = v;
+    const struck = h.strikeCue && CUE[h.strikeCue] != null && t >= CUE[h.strikeCue];
+    const fill = Math.round(c * 5);
+    h.ticks.forEach((i, k) => i.classList.toggle('f', k < fill));
+    h.li.classList.toggle('struck', !!struck); h.li.classList.toggle('done', c >= 1);
+    h.cw.textContent = struck ? 'ruled out' : c >= 1 ? 'checked' : c >= .8 ? 'very likely' : c >= .55 ? 'likely' : c >= .3 ? 'possible' : 'unlikely';
+    h.why_.textContent = struck ? h.why : '';
+  }
+}
+
+/* ------------------------------------------------------------------ values, dragging and reactions */
+function renderValues() {
+  const v = V();
+  document.querySelectorAll('[data-v]').forEach(e => {
+    const f = FMT[e.dataset.v]; if (!f) return; const s = f(v); if (e.textContent !== s) e.textContent = s;
+    if (DRAG[e.dataset.v]) { e.setAttribute('aria-valuenow', e.dataset.v === 'n' ? v.n : v.P); e.setAttribute('aria-valuetext', s); }
+  });
+}
+let reactTimer = 0;
+function react(target, text) {
+  const r = $('#react'); r.innerHTML = text + '<small>Scripted reaction</small>'; r.hidden = false;
+  const b = target.getBoundingClientRect();
+  r.style.left = clamp(b.left - 20, 10, innerWidth - 320) + 'px';
+  r.style.top = (b.top > 140 ? b.top - r.offsetHeight - 14 : b.bottom + 14) + 'px';
+  clearTimeout(reactTimer); reactTimer = setTimeout(() => { r.hidden = true; }, 5200);
+}
+function setParam(name, val, target) {
+  const d = DRAG[name]; val = clamp(Math.round(val / d.step) * d.step, d.min, d.max);
+  if (S[name] === val) return; const old = S[name]; S[name] = val; renderValues(); render(true);
+  if (name === 'n') {
+    react(target, val === 1 ? 'With one element L and Le are the same length, so this bug hides. A one element test would pass.'
+      : val > 4 ? `With ${WORDS[val]} elements the code is ${WORDS[val]} times off. Refining the mesh makes this bug worse, the opposite of what a mesh study expects.`
+      : `The gap is ${WORDS[val]} times, again the element count. That is the fingerprint of a length mix up.`);
+  } else react(target, 'Both answers grow with P at the same rate, so the load cannot explain the gap.');
+}
+let drag = null;
+document.addEventListener('pointerdown', e => {
+  const sc = e.target.closest('.sc'); if (!sc) return;
+  e.preventDefault(); const name = sc.dataset.v;
+  drag = { sc, name, x: e.clientX, v0: S[name], moved: false, id: e.pointerId }; sc.setPointerCapture(e.pointerId); sc.classList.add('drag');
+});
+document.addEventListener('pointermove', e => {
+  if (!drag) return; const dx = e.clientX - drag.x; if (Math.abs(dx) > 3) drag.moved = true;
+  if (drag.moved) setParam(drag.name, drag.v0 + Math.round(dx / DRAG[drag.name].px) * DRAG[drag.name].step, drag.sc);
+});
+document.addEventListener('pointerup', e => {
+  if (!drag) return; const d = drag; drag = null; d.sc.classList.remove('drag');
+  if (!d.moved) openAsk(d.name === 'n' ? 'elements' : 'P', d.sc);
+});
+
+/* ------------------------------------------------------------------ hover lighting and peek */
+const peek = $('#peek');
+let litKey = null;
+function light(key, on) {
+  document.querySelectorAll(`[data-k~="${key}"]`).forEach(e => e.classList.toggle('lit', on));
+}
+function inView(e) { const r = e.getBoundingClientRect(); return r.width > 0 && r.bottom > 46 && r.top < innerHeight - 64; }
+function showPeek(key, anchor) {
+  const targets = [...document.querySelectorAll(`figure [data-k~="${key}"], .qa [data-k~="${key}"]`)].filter(e => !e.closest('.blk.off'));
+  if (!targets.length || targets.some(inView)) { peek.hidden = true; return; }
+  const fig = targets[0].closest('figure, .qa'); const src = fig.querySelector('svg, .code');
+  peek.innerHTML = ''; const c = src.cloneNode(true); c.removeAttribute('aria-label'); c.style.width = '100%'; c.style.height = 'auto'; peek.appendChild(c);
+  const cap = fig.querySelector('figcaption'); el('div', 'pc', peek, cap ? cap.innerHTML.split('.').slice(0, 2).join('.') + '. Shown here because it is off screen.' : 'Off screen. Shown here.');
+  peek.hidden = false;
+  const b = anchor.getBoundingClientRect(), h = peek.offsetHeight;
+  peek.style.left = clamp(b.left - 40, 8, innerWidth - 410) + 'px';
+  peek.style.top = (b.top - h - 12 > 50 ? b.top - h - 12 : b.bottom + 12) + 'px';
+}
+document.addEventListener('pointerover', e => {
+  const t = e.target.closest('[data-k]'); if (!t || drag) return;
+  const key = t.dataset.k.split(' ')[0]; if (key === litKey) return;
+  if (litKey && litKey !== askKey) light(litKey, false);
+  litKey = key; light(key, true);
+  if (t.classList.contains('nk')) showPeek(key, t); else peek.hidden = true;
+  if (!RM) document.querySelectorAll(`figure [data-k~="${key}"]`).forEach(x => { if (inView(x)) x.animate([{ opacity: .45 }, { opacity: 1 }], { duration: 420, easing: 'ease-out' }); });
+});
+document.addEventListener('pointerout', e => {
+  const t = e.target.closest('[data-k]'); if (!t) return;
+  const rel = e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('[data-k]');
+  if (rel && rel.dataset.k.split(' ')[0] === litKey) return;
+  if (litKey && litKey !== askKey) light(litKey, false); litKey = null; peek.hidden = true;
+});
+document.addEventListener('mouseover', e => {
+  const h = e.target.closest('.hg'); if (!h) return;
+  const id = h.dataset.h, ok = S.t >= RES[id];
+  h.title = ok ? 'Checked. The rerun at 1:31 confirmed it.' :
+    id === 'rest' ? 'Not checked. Settled by reading the rest of fem.py.' : 'Not checked yet. I inferred it from the larger displacement. A rerun after a fix would settle it.';
+});
+
+/* ------------------------------------------------------------------ asking about an object, scripted replies */
+const REPLIES = {
+  bar: ['the bar', [['What is it made of?', 'Steel, as test_bar.py says. E is 200 GPa and A is 10⁻⁴ m². The material scales both answers equally, so it cannot explain the gap.'], ['Why only one dimension?', 'The load runs along the bar, so each node can only move along it. One number per node is enough.']]],
+  Lbar: ['the bar length L', [['Is L right?', 'Yes. L = 1 m is the whole bar. The trouble is only where the code uses it for one element.']]],
+  wall: ['the wall', [['Why remove the wall row?', 'Node zero cannot move, so its displacement is known. Removing its row and column leaves only the unknowns to solve for.']]],
+  tip: ['the tip', [['Which node is the tip?', 'The last node, at the free end. Its displacement is the one number the test checks.'], ['Why does only the tip get checked?', 'The test only checks the tip. I also looked at every node in figure 3, and all of them were off by the same factor.']]],
+  P: ['the load P', [['Could the load be wrong?', 'Line 7 puts P only at the tip, once. And both answers grow with P at the same rate, so the load cannot make the gap.']]],
+  elements: ['the elements', [['Why does the count matter?', 'With the bug every element is as soft as the whole bar. More of them in a row means more softness, so the error equals the element count. One element hides it.'], ['Would a finer mesh help?', 'Not with this bug. Each extra element adds another too soft spring, so a finer mesh moves the answer further away.']]],
+  exact: ['the hand formula', [['Where does PL/EA come from?', 'A uniform bar under an end load stretches evenly. The strain is P over EA, and over the length L that adds up to PL/EA.'], ['Is it exact for this mesh?', 'Yes. For a uniform bar with an end load, linear elements give the exact nodal values, so any gap is a bug, not a discretisation error.']]],
+  code: ['the code result', [['How did you get 0.200 mm?', 'From running the code’s own solve on the test inputs before the fix. It is a measured output, not my estimate.']]],
+  codeTip: ['the code tip', [['Is the red line computed?', 'Yes. Each red dot is a node displacement from the code’s solve before the fix.']]],
+  K: ['the stiffness matrix K', [['Why does this make it four times too soft?', 'Every entry of K is built from k, and k used the whole bar length. Each k is four times too small, so K is four times too small, and the solve divides the load by K. Section 7 draws it as springs.'], ['Why is K tridiagonal?', 'Each node touches only its two neighbours through an element, so only the diagonal and the entries beside it are filled.']]],
+  k: ['the element stiffness k', [['What should k be?', 'EA divided by the element’s own length. For a quarter metre that is 8.0 × 10⁷ N/m, four times what the code used.']]],
+  kcode: ['the value of k the code uses', [['Why is this value wrong?', 'It is EA over the whole bar length. That is the stiffness of the whole bar, not of one quarter of it.']]],
+  node: ['a node', [['What is a node?', 'A point where elements meet. The solve finds one displacement per node.']]],
+  gap: ['the gap', [['Is it exactly four?', '0.200 divided by 0.050 is 4.000 to the digits printed. An exact integer ratio is a strong clue, which is why I followed it.']]],
+  line5: ['line 5', [['Why is this the line?', 'It is the only place k is made, and it divides by L instead of Le. Everything downstream inherits the factor.']]],
+  line2: ['line 2', [['Why compute Le and not use it?', 'My guess is that it was renamed during an edit. I cannot see the history, so I hold that loosely.']]],
+  line7: ['line 7', [['What does line 7 show?', 'It places P at the last node only. So the load is applied once, and that explanation is ruled out.']]],
+  code_: ['fem.py', []],
+  L: ['L in line 5', [['Why is L wrong here?', 'L is the whole bar. One element is a quarter of it, so using L makes each element four times too soft.']]],
+  Le: ['Le', [['Why is Le the right one?', 'Stiffness of a piece of bar is EA over that piece’s length. Each element is Le long.'], ['Why was Le never used?', 'Probably a rename during an edit. Without the history this is a guess, so I marked nothing on it as checked.']]],
+  test: ['the tip test', [['What does the test check?', 'That the tip of the four element bar is 0.050 mm within 0.1 percent. It now passes.'], ['What did it not check?', 'Bars with elements of different lengths. Section 8 lists that as open.']]],
+  spring: ['the springs', [['Is this picture computed?', 'No. It is an illustration. The stretches are drawn in the same ratio as the computed tips.']]],
+  proposal: ['the proposed edit', [['Why only one letter?', 'Le already holds the right length. Using it is the smallest edit that fixes the stiffness, and nothing else needs to change.'], ['What could this break?', 'Nothing that reads k expects the old value. I will rerun the tip test to show it.']]],
+  hyp1: ['the main explanation', [['How sure are you?', 'The ticks show it. It rose when the gap matched the element count, again when I found line 5, and became checked when the rerun landed.']]],
+  hyp2: ['the load explanation', [['Why ruled out?', 'Line 7 applies P once, at the tip.']]],
+  hyp3: ['the unit slip explanation', [['Why ruled out?', 'A unit slip gives a power of ten. The gap equals the element count.']]],
+};
+const askEl = $('#ask'); let askKey = null, askAnchor = null;
+function openAsk(key, anchor) {
+  const R = REPLIES[key] || REPLIES[key === 'code' ? 'code' : 'bar']; if (!R) return;
+  if (askKey && askKey !== key) light(askKey, false);
+  askKey = key; light(key, true); peek.hidden = true;
+  $('#askLabel').textContent = R[0];
+  const chips = $('#askChips'); chips.innerHTML = '';
+  R[1].forEach(([q, a]) => { const b = el('button', '', chips, q); b.type = 'button'; b.addEventListener('click', () => answer(q, a)); });
+  $('#askA').innerHTML = ''; $('#askIn').value = '';
+  askEl.hidden = false; askAnchor = anchor; placeAsk();
+  if (!RM) askEl.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'ease-out' });
+}
+function placeAsk() {
+  const anchor = askAnchor; if (!anchor || askEl.hidden) return;
+  const b = anchor.getBoundingClientRect(), h = askEl.offsetHeight, pr = paper.getBoundingClientRect();
+  if (anchor.closest('#paper') && innerWidth - pr.right >= 384) {
+    askEl.style.left = (pr.right + 14) + 'px';
+    askEl.style.top = clamp(b.top - 20, 50, innerHeight - h - 70) + 'px';
+  } else {
+    askEl.style.left = clamp(b.left - 30, 10, innerWidth - 384) + 'px';
+    askEl.style.top = clamp(b.bottom + 10 + h > innerHeight - 70 ? b.top - h - 10 : b.bottom + 10, 50, innerHeight - h - 70) + 'px';
+  }
+}
+let ansTimer = 0;
+function answer(q, a) {
+  const box = $('#askA'); box.innerHTML = ''; el('div', 'you', box, '').textContent = 'You asked. ' + q;
+  const ans = el('div', 'ans', box); const words = a.split(' ');
+  clearInterval(ansTimer);
+  if (RM) { ans.textContent = a; placeAsk(); return; }
+  let i = 0; ansTimer = setInterval(() => { if (i >= words.length) return clearInterval(ansTimer); ans.textContent += (i ? ' ' : '') + words[i++]; placeAsk(); }, 45);
+}
+function closeAsk() { askEl.hidden = true; if (askKey) light(askKey, false); askKey = null; clearInterval(ansTimer); }
+$('#askX').addEventListener('click', closeAsk);
+$('#askForm').addEventListener('submit', e => {
+  e.preventDefault(); const q = $('#askIn').value.trim(); if (!q || !askKey) return;
+  const R = REPLIES[askKey]; const words = new Set(q.toLowerCase().split(/\W+/));
+  let best = R[1][0], score = -1;
+  for (const qa of R[1]) { const s = qa[0].toLowerCase().split(/\W+/).filter(w => w.length > 3 && words.has(w)).length; if (s > score) { score = s; best = qa; } }
+  answer(q, (score > 0 ? '' : 'Closest scripted answer. ') + best[1]); $('#askIn').value = '';
+});
+document.addEventListener('click', e => {
+  if (e.target.closest('#ask') || e.target.closest('.sc') || e.target.closest('.prop button')) return;
+  const t = e.target.closest('[data-k]');
+  if (t) { let k = t.dataset.k.split(' ')[0]; if (k === 'code' && t.closest('.code')) k = 'line5'; openAsk(k, t); return; }
+  if (!askEl.hidden) closeAsk();
+});
+
+/* ------------------------------------------------------------------ render */
+const scrub = $('#scrub'), playBtn = $('#play'), liveBtn = $('#live');
+const ticks = $('#ticks');
+CHAPTERS.forEach(c => { const b = el('button', '', ticks, String(c.num)); b.style.left = (c.t0 / T * 100) + '%'; b.title = c.text; b.setAttribute('aria-label', `Section ${c.num}, ${c.text}`); b.addEventListener('click', () => { seek(c.t0); }); c.tick = b; });
+let lastHead = null;
+function render(force) {
+  const t = S.t, v = V();
+  for (const b of BLOCKS) {
+    const on = t >= b.t0;
+    const was = !b.el.classList.contains('off');
+    if (on !== was) {
+      b.el.classList.toggle('off', !on);
+      if (on && S.playing && !RM && !S.jump) b.el.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 520, easing: 'ease-out' });
+    }
+    if (!on) continue;
+    if (b.noteEl) b.noteEl.classList.toggle('off', t < b.note.t);
+    if (b.type === 'fig') FIG[b.id].update(t, v);
+    if (b.type === 'prop') updateProposal(b, t);
+    if (b.type === 'qa') updateQA(b, t);
+  }
+  for (const u of UNITS) {
+    const age = t - u.t;
+    const st = age < 0 ? 0 : age < .45 ? 2 : age < 1.8 ? 3 : 1;
+    if (st !== u.state) { u.state = st; u.el.className = u.el.className.replace(/\s*\b(hid|now|rec)\b/g, '') + (st === 0 ? ' hid' : st === 2 ? ' now' : st === 3 ? ' rec' : ''); }
+  }
+  document.querySelectorAll('.hg').forEach(h => h.classList.toggle('ok', t >= RES[h.dataset.h]));
+  for (const w of WRAPS) w.el.classList.toggle('pre', w.last.state === 0);
+  updateLeft(t);
+  scrub.value = t; $('#clock').textContent = clock(t) + ' / ' + clock(T);
+  CHAPTERS.forEach((c, i) => c.tick.classList.toggle('on', t >= c.t0 && (i === CHAPTERS.length - 1 || t < CHAPTERS[i + 1].t0)));
+  $('#playIcon').setAttribute('d', S.playing ? 'M3 1h3v12H3zM8 1h3v12H8z' : 'M3 1l10 6-10 6z');
+  playBtn.setAttribute('aria-label', S.playing ? 'Pause' : 'Play');
+  follow();
+}
+/* the writing head, and keeping it in view without stealing the reader's place */
+function headRect() {
+  let last = null; for (const b of BLOCKS) if (S.t >= b.t0) last = b;
+  if (!last) return null;
+  if (last.units && last.units.length && ['p', 'quote', 'list'].includes(last.type)) {
+    let u = null; for (const x of last.units) if (x.t <= S.t) u = x;
+    if (u) { const r = u.el.getBoundingClientRect(); if (r.height) return r; }
+  }
+  // a figure that is still building, or a block without words
+  const r = last.el.getBoundingClientRect(); return { top: r.top, bottom: Math.min(r.bottom, r.top + innerHeight * .7) };
+}
+let progScroll = false;
+function follow() {
+  const r = headRect(); if (!r) return;
+  if (S.follow) {
+    const low = innerHeight - 120, high = 90;
+    let delta = 0;
+    if (r.bottom > low) delta = r.bottom - low; else if (r.top < high) delta = r.top - innerHeight * .45;
+    if (delta) { progScroll = true; window.scrollTo(0, window.scrollY + (S.jump || RM ? delta : Math.sign(delta) * Math.max(1, Math.abs(delta) * .14))); }
+    liveBtn.hidden = true;
+  } else {
+    const below = r.top > innerHeight - 60, above = r.bottom < 40;
+    liveBtn.hidden = !(below || above);
+    if (!liveBtn.hidden) {
+      const at = sectionAtReader(), now = sectionAt(S.t);
+      liveBtn.textContent = (at && now && at !== now ? `You are reading section ${at}. Claude is writing section ${now}. ` : 'Claude is writing elsewhere. ') + 'Return to live';
+    }
+  }
+  S.jump = false;
+}
+function sectionAt(t) { let n = null; for (const c of CHAPTERS) if (t >= c.t0) n = c.num; return n; }
+function sectionAtReader() { let n = null; for (const c of CHAPTERS) { if (c.el.classList.contains('off')) continue; if (c.el.getBoundingClientRect().top < innerHeight * .5) n = c.num; } return n; }
+function detach() { if (S.follow) { S.follow = false; } }
+window.addEventListener('wheel', e => { if (!e.target.closest('#bar') && !e.target.closest('#ask')) detach(); }, { passive: true });
+window.addEventListener('touchmove', detach, { passive: true });
+window.addEventListener('keydown', e => { if (['PageUp', 'PageDown', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key) && !e.target.closest('input,.sc')) detach(); });
+liveBtn.addEventListener('click', () => { S.follow = true; S.jump = true; render(); });
+
+/* ------------------------------------------------------------------ transport */
+function play(force) { if (S.t >= T && !force) S.t = 0; S.playing = true; S.held = false; render(); }
+function pause() { S.playing = false; render(); }
+function seek(t) { S.t = clamp(t, 0, T); S.follow = true; S.jump = true; if (S.t < T_APPROVE && S.approver === 'you') S.approver = null; render(); }
+playBtn.addEventListener('click', () => S.playing ? pause() : play());
+scrub.addEventListener('input', () => { seek(+scrub.value); });
+$('#speed').addEventListener('click', e => { S.speed = S.speed === 1 ? 1.5 : S.speed === 1.5 ? 2 : 1; e.currentTarget.textContent = S.speed + '×'; });
+window.addEventListener('keydown', e => {
+  if (e.target.closest('input')) { if (e.key === 'Escape') closeAsk(); return; }
+  const sc = e.target.closest && e.target.closest('.sc');
+  if (sc && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); setParam(sc.dataset.v, S[sc.dataset.v] + (e.key === 'ArrowRight' ? 1 : -1) * DRAG[sc.dataset.v].step, sc); return; }
+  if (e.key === ' ' && !e.target.closest('button')) { e.preventDefault(); S.playing ? pause() : play(); }
+  else if (e.key === 'ArrowRight' && !e.target.closest('button')) seek(S.t + 5);
+  else if (e.key === 'ArrowLeft' && !e.target.closest('button')) seek(S.t - 5);
+  else if (e.key === 'Escape') closeAsk();
+  else if (e.key === 'Enter' && e.target.closest('[data-k]')) openAsk(e.target.closest('[data-k]').dataset.k.split(' ')[0], e.target);
+});
+function frame(now) {
+  if (S.playing) {
+    const dt = Math.min(.1, (now - (S.lastFrame || now)) / 1000) * S.speed;
+    const before = S.t; S.t = Math.min(T, S.t + dt);
+    if (S.held && before < T_APPROVE && S.t >= T_WAIT) { S.t = Math.max(before, T_WAIT); S.playing = false; }
+    if (S.t >= T) S.playing = false;
+    render();
+  }
+  S.lastFrame = now; requestAnimationFrame(frame);
+}
+renderValues(); render(); requestAnimationFrame(frame);
+window.clarityB = { seek, play, pause, openAsk, state: () => ({ t: S.t, playing: S.playing, follow: S.follow, n: S.n, P: S.P, approver: S.approver, cues: CUE, rm: RM }), set: (k, v) => setParam(k, v, document.querySelector(`.sc[data-v="${k}"]`)) };
+</script>
+</body>
+</html>

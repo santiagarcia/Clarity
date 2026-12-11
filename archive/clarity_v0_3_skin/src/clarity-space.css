@@ -1,0 +1,317 @@
+/* Clarity v0.3 skin: concept C's map as the workspace, concept A's writing at each place.
+ * Loaded after clarity-engine.css and theme-default.css. Layout of the map and the rail first, then the look:
+ * light paper by default, a dark board as the reader's option (html.sk-ink), one colour vocabulary
+ * (purple is the person, teal computed, amber active, coral error), and no text under 12 px. */
+
+/* ---------------------------------------------------------------- paper by default, the dark board as an option */
+.clarity-root{
+  --cl-page:#fbfaf6; --cl-panel:#ffffff; --cl-ink:#1d2433; --cl-muted:#5b6170; --cl-line:#d9d6cc; --cl-soft:#f1efe8;
+  --cl-teal:#0f6e63; --cl-teal-soft:#dcefeb; --cl-amber:#8a5a00; --cl-amber-soft:#f7e6c2; --cl-coral:#b23a2e; --cl-coral-soft:#f7dcd7;
+  --cl-purple:#6b3594; --cl-purple-soft:#eee3f6; --cl-focus:#6b3594;
+  --cl-serif:'Palatino Linotype','Book Antiqua',Palatino,Georgia,serif;
+  --sk-sheet:#f6f4ee; --sk-grid:rgba(29,36,51,.05);
+}
+html.sk-ink body{background:#121821;color:#ece6d6}
+html.sk-ink .clarity-root{
+  --cl-page:#121821; --cl-panel:#1a212c; --cl-ink:#ece6d6; --cl-muted:#a7adb6; --cl-line:#334050; --cl-soft:#242d3a;
+  --cl-teal:#5ccabd; --cl-teal-soft:#1d3a3a; --cl-amber:#f2b64c; --cl-amber-soft:#3a2f18; --cl-coral:#ff8a78; --cl-coral-soft:#40221f;
+  --cl-purple:#c7a3ff; --cl-purple-soft:#2f2644; --cl-focus:#c7a3ff; --sk-sheet:#161d27; --sk-grid:rgba(236,230,214,.05);
+}
+html.sk-ink .clarity-root textarea,html.sk-ink .clarity-root input{background:var(--cl-panel);color:var(--cl-ink)}
+html.sk-ink .clarity-root .cl-primary{background:var(--cl-ink);color:#121821}
+/* design S5: the dark board defines every surface the light theme hard codes, so no pale text sits on a pale card */
+html.sk-ink .clarity-root .cl-pill{background:var(--cl-ink);color:#121821}
+html.sk-ink .clarity-root .cl-pill.is-alert{background:var(--cl-coral);color:#121821}
+html.sk-ink .clarity-root .cl-rec .cl-box,html.sk-ink .clarity-root .cl-cardbox{fill:var(--cl-panel)}
+html.sk-ink .clarity-root .cl-hudstatus rect{fill:var(--cl-panel)}
+html.sk-ink .clarity-root .cl-hot text,html.sk-ink .clarity-root .cl-legend text{stroke:var(--cl-page)}
+html.sk-ink .clarity-root .cl-diff.is-del{background:var(--cl-soft)}
+html.sk-ink .clarity-root .tk-kw{color:#d9b8ff}
+html.sk-ink .clarity-root .tk-num,html.sk-ink .clarity-root .tk-type{color:#9cc4ff}
+html.sk-ink .clarity-root .cl-scene text tspan.tk-kw{fill:#d9b8ff}
+html.sk-ink .clarity-root .cl-scene tspan.tk-num,html.sk-ink .clarity-root .cl-scene tspan.tk-type{fill:#9cc4ff}
+/* the legend over the stress field gets the same halo as the hot point label, in both looks */
+.clarity-root .cl-legend text{paint-order:stroke;stroke:var(--cl-panel);stroke-width:4px;stroke-linejoin:round;fill:var(--cl-ink)}
+.clarity-root .cl-legend text.cl-ital{fill:var(--cl-ink)}
+.clarity-root [data-tone="purple"]{--tone:var(--cl-purple);--tone-soft:var(--cl-purple-soft)}
+
+/* readability review 1: nothing under 12 px in HTML (SVG text is checked on screen by the tests) */
+.clarity-root .cl-tag{font-size:12px}
+.clarity-root .cl-evchip,.clarity-root .cl-msgstate,.clarity-root .cl-nowhead,.clarity-root .cl-nowlabel,.clarity-root .cl-mat,.clarity-root .cl-small{font-size:12px}
+.clarity-root .cl-legend text,.clarity-root .cl-ylab,.clarity-root .cl-honest text{font-size:13px!important}
+.clarity-root .cl-scene text.cl-small,.clarity-root .cl-scene .cl-cap,.clarity-root .cl-colhead{font-size:13px!important}
+/* design ruling 2: the attach line keeps one row, so Why and Show me appearing beside a chip move nothing */
+.sk-map-on .cl-attach{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;white-space:nowrap;min-height:38px;scrollbar-width:thin}
+.sk-map-on .cl-attach>*{flex:0 0 auto}
+/* the person's things are purple: the selection and the chips */
+.clarity-root .is-selected,.clarity-root [aria-pressed="true"].cl-chip{border-color:var(--cl-purple)}
+.clarity-root .cl-chip{border-color:var(--cl-purple);color:var(--cl-ink)}
+/* honesty badges keep their size whatever the camera does (readability review 5) */
+.sk-world .cl-badge{font-size:calc(13px / var(--sk-s, 1));min-height:0}
+.sk-world .cl-tag-mock{font-size:calc(12px / var(--sk-s, 1))}
+
+/* ---------------------------------------------------------------- the one line masthead and the View menu (design S1 change 3) */
+.clarity-root .cl-mast{align-items:center;gap:10px;flex-wrap:nowrap;min-width:0}
+.clarity-root .cl-headl{display:flex;align-items:baseline;gap:10px;min-width:0;flex:1 1 auto}
+.clarity-root .cl-kicker,.clarity-root .cl-mast .cl-subtitle{display:none}
+.clarity-root .cl-title{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.clarity-root .cl-headr{flex-direction:row;align-items:center;flex:0 1 auto;min-width:0;gap:8px}
+/* the adapter sentence: its badge and the start of the sentence on one line, all of it on hover or focus */
+.clarity-root .cl-adapter{position:relative;max-width:300px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;border-radius:6px;padding:2px 6px;font-size:13px}
+.clarity-root .cl-adapter:hover,.clarity-root .cl-adapter:focus{white-space:normal;overflow:visible;position:relative;z-index:40;background:var(--cl-panel);box-shadow:0 6px 20px rgba(0,0,0,.18);max-width:340px}
+.clarity-root.is-disconnected .cl-adapter,.clarity-root.is-replaying .cl-adapter{white-space:normal;max-width:420px;font-weight:600}
+.clarity-root .cl-adapter:focus-visible{outline:3px solid var(--cl-focus);outline-offset:2px}
+.sk-view{position:relative;flex:0 0 auto}
+.sk-view>summary{list-style:none;cursor:pointer;font-size:14px;border:1px solid var(--cl-line);border-radius:6px;padding:5px 12px;min-height:34px;display:flex;align-items:center;gap:6px;background:var(--cl-panel);color:var(--cl-ink)}
+.sk-view>summary::-webkit-details-marker{display:none}
+.sk-view>summary::after{content:'';width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg)}
+.sk-view[open]>summary{border-color:var(--cl-ink)}
+.sk-viewmenu{position:absolute;right:0;top:calc(100% + 6px);z-index:60;display:flex;flex-direction:column;gap:8px;min-width:280px;max-width:min(420px,90vw);background:var(--cl-panel);border:1px solid var(--cl-line);border-radius:10px;padding:10px;box-shadow:0 12px 32px rgba(29,36,51,.18)}
+.sk-viewmenu .cl-modes,.sk-viewrow{display:flex;gap:6px;flex-wrap:wrap}
+.sk-viewmenu details{font-size:13px}
+.sk-viewmenu .cl-outbox pre{max-height:30vh;overflow:auto}
+
+/* ---------------------------------------------------------------- the map: layout */
+.clarity-root.sk-map-on{display:flex;flex-direction:column;min-height:440px;gap:0}
+/* in the demo page the masthead shares the page's one header row (the page reserves its right part) */
+.clarity-root.sk-map-on>.cl-mast{position:absolute;top:-46px;right:0;height:46px;width:min(620px,calc(100% - 560px));z-index:20}
+.clarity-root.sk-map-on>.cl-main{flex:1 1 auto;min-height:0;overflow:hidden;padding:4px 0 0;display:grid;gap:0;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"map" "band";align-items:stretch}
+.sk-map-on .sk-space{grid-area:map;position:relative;min-width:0;min-height:0;border:1px solid var(--cl-line);border-radius:10px;overflow:clip;
+  background-color:var(--sk-sheet);background-image:radial-gradient(var(--sk-grid) 1.2px,transparent 1.3px);background-size:28px 28px}
+.sk-map{position:absolute;inset:0;overflow:hidden;isolation:isolate;cursor:grab;overscroll-behavior:contain;
+  /* focus and scrollIntoView bring a control into the framed part, never under the panel column or the tools */
+  scroll-padding:60px calc(var(--sk-colw,268px) + 30px) var(--sk-low,60px) 14px}
+.sk-map.is-dragging{cursor:grabbing}
+.sk-sheet{position:relative}
+.sk-world{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}
+.sk-map-on .sk-world>.cl-left,.sk-map-on .sk-world>.cl-stage,.sk-map-on .sk-world>.cl-aside{display:contents}
+.sk-map-on .sk-pillslot{display:none}
+.sk-map-on [data-sk-place]{position:absolute;left:var(--x,0);top:var(--y,0);width:var(--w,480px);margin:0;cursor:auto;
+  box-shadow:0 1px 0 rgba(0,0,0,.04),0 10px 30px rgba(29,36,51,.08)}
+.sk-map-on [data-sk-place][data-sk-unreached]{visibility:hidden}
+.sk-map-on [data-sk-place][data-sk-needs]{outline:2px solid var(--cl-amber);outline-offset:3px}
+/* semantic zoom, design rule 1 as amended: below reading size the text is not drawn, the pictures always are.
+   Drawings keep their shapes, colours and lines; code becomes coloured line bars; the diff keeps its red and green rows. */
+.sk-map-on [data-sk-place]:not([data-lod="2"]) text{visibility:hidden}
+.sk-map-on [data-sk-place]:not([data-lod="2"]) .cl-body *,.sk-map-on [data-sk-place]:not([data-lod="2"]) .cl-cardhead *{color:transparent!important;text-shadow:none!important;text-decoration-color:transparent!important}
+.sk-map-on [data-sk-place]:not([data-lod="2"]) .cl-cardhead{visibility:hidden}
+.sk-map-on [data-sk-place]:not([data-lod="2"]) button,.sk-map-on [data-sk-place]:not([data-lod="2"]) input,.sk-map-on [data-sk-place]:not([data-lod="2"]) select,.sk-map-on [data-sk-place]:not([data-lod="2"]) textarea,.sk-map-on [data-sk-place]:not([data-lod="2"]) .cl-badges,.sk-map-on [data-sk-place]:not([data-lod="2"]) .cl-tag{visibility:hidden}
+.sk-map-on [data-sk-place]:not([data-lod="2"]) .cl-line code>span{border-radius:3px;background:color-mix(in srgb,var(--cl-ink) 22%,transparent)}
+.sk-map-on [data-sk-place]:not([data-lod="2"]) .cl-line code>.tk-kw{background:color-mix(in srgb,var(--cl-purple) 45%,transparent)}
+.sk-map-on [data-sk-place]:not([data-lod="2"]) .cl-line code>.tk-fn{background:color-mix(in srgb,var(--cl-teal) 50%,transparent)}
+.sk-map-on [data-sk-place]:not([data-lod="2"]) .cl-line code>.tk-str{background:color-mix(in srgb,var(--cl-coral) 45%,transparent)}
+.sk-map-on [data-sk-place]:not([data-lod="2"]) .cl-line code>.tk-com{background:color-mix(in srgb,var(--cl-muted) 30%,transparent)}
+.sk-map-on [data-sk-place]:not([data-lod="2"]) .cl-diff>*{border-radius:3px;background:color-mix(in srgb,var(--cl-ink) 16%,transparent)}
+.sk-map-on [data-sk-place]:not([data-lod="2"]) p,.sk-map-on [data-sk-place]:not([data-lod="2"]) td,.sk-map-on [data-sk-place]:not([data-lod="2"]) th,.sk-map-on [data-sk-place]:not([data-lod="2"]) dd,.sk-map-on [data-sk-place]:not([data-lod="2"]) li{background-image:linear-gradient(color-mix(in srgb,var(--cl-ink) 12%,transparent),color-mix(in srgb,var(--cl-ink) 12%,transparent));background-size:70% 40%;background-position:0 50%;background-repeat:no-repeat}
+
+/* the trail lies on the sheet under the places: a soft glow and a line (checked solid, not checked dashed, guess dotted) */
+.sk-trail{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none;z-index:0}
+.sk-glow{fill:none;stroke:var(--cl-amber);stroke-opacity:.16;stroke-width:16;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.sk-seg{fill:none;stroke:var(--cl-amber);stroke-width:3;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.sk-seg.c-likely{stroke-dasharray:8 7}
+.sk-seg.c-guess{stroke-dasharray:1.5 7}
+
+/* the HUD sits over the map in screen units; only its controls take the pointer */
+.sk-hud{position:absolute;inset:0;pointer-events:none;overflow:clip}
+.sk-hud button,.sk-hud .sk-pinbox,.sk-top>*,.sk-panel,.sk-mini,.sk-tray{pointer-events:auto}
+.sk-top{position:absolute;top:8px;left:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;pointer-events:none;max-width:calc(100% - 320px)}
+.sk-toppill .cl-stagepill{position:static;transform:none;flex-wrap:wrap}
+.sk-tools{display:flex;gap:4px;flex-wrap:wrap}
+.sk-tools button{min-height:32px;padding:4px 10px;background:color-mix(in srgb,var(--cl-panel) 92%,transparent)}
+/* final review G9: the titles sit in the scrolled sheet above the places, laid out in map coordinates */
+.sk-handles{position:absolute;left:0;top:0;width:0;height:0;z-index:4;pointer-events:none}
+.sk-handles .sk-handle{pointer-events:auto}
+.sk-map-off .sk-handles{display:none}
+.sk-handle{position:absolute;left:0;top:0;display:inline-flex;align-items:center;gap:4px;max-width:360px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  font:600 14px/1.3 var(--cl-serif);border-radius:6px;padding:3px 8px;min-height:28px;background:var(--cl-panel)}
+.sk-handle .sk-htitle{overflow:hidden;text-overflow:ellipsis}
+.sk-handle.is-far{font-size:15px;padding:5px 10px;box-shadow:0 2px 10px rgba(29,36,51,.12)}
+.sk-handle.is-target{border-color:var(--cl-amber);box-shadow:inset 0 -3px 0 var(--cl-amber)}
+.sk-handle.sk-needs{border-color:var(--cl-amber)}
+.sk-handle .sk-hstate{color:var(--cl-amber);font:600 12px/1 system-ui,sans-serif}
+.sk-handle.is-off,.sk-handle.is-joined{visibility:hidden}
+.sk-handle.sk-here{font:600 13px/1.2 system-ui,sans-serif;border:1px dashed var(--cl-amber);color:var(--cl-ink)}
+.sk-stop{position:absolute;left:0;top:0;width:26px;height:26px;min-height:0!important;padding:0!important;border-radius:50%!important;
+  font:700 13px/22px system-ui,sans-serif!important;text-align:center;background:var(--cl-panel)!important;border:2px solid var(--cl-amber)!important;color:var(--cl-amber)!important}
+.sk-stop.is-now{background:var(--cl-amber)!important;color:var(--cl-panel)!important}
+.sk-marks{position:absolute;left:0;top:0;pointer-events:none}
+.sk-markpath{fill:none;stroke:var(--tone,var(--cl-amber));stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:0}
+.sk-markpath[data-tone="teal"]{--tone:var(--cl-teal)}.sk-markpath[data-tone="coral"]{--tone:var(--cl-coral)}.sk-markpath[data-tone="purple"]{--tone:var(--cl-purple)}
+.sk-chalk{position:absolute;left:0;top:0;pointer-events:none}
+.sk-chalkword{display:inline-block;font:italic 600 24px/1.2 var(--cl-serif);color:var(--tone,var(--cl-amber));
+  background:color-mix(in srgb,var(--sk-sheet) 88%,transparent);border-bottom:2px solid var(--tone,var(--cl-amber));padding:0 6px;white-space:nowrap;border-radius:3px}
+.sk-chalk[data-tone="teal"]{--tone:var(--cl-teal)}.sk-chalk[data-tone="amber"]{--tone:var(--cl-amber)}.sk-chalk[data-tone="coral"]{--tone:var(--cl-coral)}
+/* his question, written large in purple at the place he asked about (C frame 05, A frame 06) */
+.sk-ask{position:absolute;left:0;top:0;max-width:min(560px,60%);display:flex;flex-direction:column;gap:2px;background:var(--cl-panel);border:2px solid var(--cl-purple);border-radius:12px;padding:8px 16px 10px;box-shadow:0 8px 24px rgba(107,53,148,.16);pointer-events:none}
+.sk-askwho{font:700 12px/1.2 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--cl-purple)}
+.sk-askq{font:italic 400 24px/1.3 var(--cl-serif);color:var(--cl-purple)}
+.sk-pinbox{position:absolute;left:0;top:0;display:flex;align-items:center;gap:4px;background:var(--cl-panel);border:1px solid var(--cl-purple);border-radius:8px;padding:3px}
+.sk-pinbox button{min-height:30px;padding:2px 10px}
+.sk-pindot{width:10px;height:10px;border-radius:50%;background:var(--cl-purple)}
+.sk-edge{position:absolute;left:0;top:0;border-color:var(--cl-amber)!important;font-weight:600;box-shadow:0 4px 14px rgba(29,36,51,.14)}
+.sk-tray{position:absolute;top:50px;left:8px;max-width:320px;display:flex;flex-direction:column;gap:6px;background:var(--cl-panel);border:1px solid var(--cl-line);border-radius:8px;padding:8px}
+.sk-traynote{margin:0;font-size:13px;color:var(--cl-muted)}
+.sk-proxy{position:absolute;width:1px;height:1px;opacity:0}
+
+/* C's right column: what Claude is doing now, the history on request, and the whole map */
+.sk-panel{position:absolute;top:8px;right:8px;width:268px;max-height:calc(100% - var(--sk-low,60px) - 8px);display:flex;flex-direction:column;gap:6px;
+  background:color-mix(in srgb,var(--cl-panel) 96%,transparent);border:1px solid var(--cl-line);border-radius:10px;padding:8px 10px;box-shadow:0 6px 20px rgba(29,36,51,.08);overflow:hidden}
+.sk-panel.is-open{width:344px;bottom:var(--sk-low,60px);max-height:none}
+.sk-doing p{margin:0}
+.sk-doinghead{font:700 12px/1.3 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--cl-muted)}
+.sk-state{display:flex;flex-direction:column;gap:0;margin:2px 0}
+.sk-stateword{font:600 20px/1.25 var(--cl-serif);color:var(--cl-amber)}
+.sk-stateword::before{content:'';display:inline-block;width:11px;height:11px;border:3px solid currentColor;border-radius:50%;margin-right:8px;vertical-align:1px}
+.sk-stateword.is-paused{color:var(--cl-muted)}
+.sk-doing[data-state="listening"] .sk-stateword{color:var(--cl-purple)}
+.sk-doing[data-state="waiting for you"] .sk-stateword{color:var(--cl-coral)}
+.sk-statewhy{font-size:13px;color:var(--cl-muted)}
+.sk-words{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px!important}
+.sk-words span{font-size:12px;border:1px solid var(--cl-line);border-radius:10px;padding:0 7px;color:var(--cl-muted)}
+.sk-words span.is-on{background:var(--cl-amber);border-color:var(--cl-amber);color:var(--cl-panel)}
+.sk-doing[data-state="listening"] .sk-words span.is-on{background:var(--cl-purple);border-color:var(--cl-purple)}
+.sk-panel .cl-now{border:0;padding:4px 0 0;margin:4px 0 0;border-top:1px solid var(--cl-line);border-radius:0;background:none;font-size:13px;gap:2px 10px}
+.sk-panel .cl-nowhead{display:none}
+.sk-panel .cl-nowlabel{margin-left:0}
+.sk-histbtn{align-self:flex-start;min-height:30px!important;padding:2px 10px!important;font-size:13px!important}
+.sk-map-on .sk-panel>.cl-convo{position:static;max-height:none;flex:1 1 auto;min-height:0;overflow:auto;border:0;padding:0;top:auto}
+.sk-map-on .sk-panel .cl-lyrics{max-height:none}
+/* Bridge e2e 0.4.x (shelf fix): with the history open the explanation keeps at least 220 px whatever the strips above
+   and below take. What Claude is doing and the whole map give way first, the assumption shelf stays at the top of the
+   history with its own scroll, so every "This is wrong" can be reached; a panel shorter than all that scrolls as a whole. */
+.sk-map-on .sk-panel.is-open{overflow-y:auto;overscroll-behavior:contain}
+.sk-map-on .sk-panel.is-open>.sk-doing{flex:0 1 auto;min-height:48px;overflow-y:auto}
+.sk-map-on .sk-panel.is-open>.sk-mini{flex:0 1 auto;min-height:0;overflow:hidden}
+.sk-map-on .sk-panel.is-open>.sk-histbtn,.sk-map-on .sk-panel.is-open>.sk-fixline{flex:0 0 auto}
+.sk-map-on .sk-panel.is-open>.cl-convo{flex:1 1 220px;min-height:220px}
+.sk-map-on .sk-panel>.cl-convo>.cl-shelf{flex:0 0 auto;position:sticky;top:0;z-index:2;background:var(--cl-panel);max-height:9.6em;overflow-y:auto;overscroll-behavior:contain;padding:2px 0 4px;align-content:flex-start}
+.sk-mini{flex:0 0 auto;border:1px solid var(--cl-line);border-radius:8px;background:var(--sk-sheet);padding:3px 6px;cursor:pointer}
+.sk-mini svg{display:block;width:100%;height:58px}
+
+.sk-minicap{font:700 12px system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--cl-muted)}
+.sk-minikey{display:flex;gap:10px;font-size:12px;color:var(--cl-muted);align-items:center}
+.sk-minikey i{display:inline-block;width:18px;border-top:2px solid var(--cl-amber);margin-right:3px}
+.sk-minikey .sk-k-dash{border-top-style:dashed}
+.sk-mm{fill:var(--cl-panel);stroke:var(--cl-line);stroke-width:6}
+.sk-mm.is-need{stroke:var(--cl-amber);stroke-width:14}
+.sk-mm.is-target{fill:var(--cl-amber-soft)}
+.sk-mmtrail{fill:none;stroke:var(--cl-amber);stroke-width:8}
+.sk-mmview{fill:none;stroke:var(--cl-purple);stroke-width:10}
+
+/* the band under the map: A's line full width, then the stop bar and the composer on one row */
+.sk-map-on .sk-band{grid-area:band;display:flex;flex-direction:column;gap:4px;padding:6px 2px 6px;min-width:0}
+.sk-subtitle{min-width:0;padding:0 4px}
+.sk-subtitle p{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sk-subprev{font:16px/1.35 var(--cl-serif);color:var(--sk-dim)}
+.sk-subnow{font:24px/1.35 var(--cl-serif);color:var(--cl-ink)}
+.sk-subnow.is-you,.sk-subprev.is-you{color:var(--cl-purple);font-style:italic}
+.sk-subtags .cl-tag{vertical-align:4px;margin-right:6px}
+.sk-cue{border-bottom:2px solid transparent}
+.sk-cue.sk-lit{color:var(--tone,var(--cl-amber));border-bottom-color:var(--tone,var(--cl-amber));background:var(--tone-soft,var(--cl-amber-soft))}
+.sk-followpill button{min-height:24px;padding:0 8px}
+.sk-followpill:focus-visible{outline:3px solid var(--cl-focus);outline-offset:2px}
+.sk-bandrow{display:flex;gap:12px;align-items:center;min-width:0}
+.sk-map-on .sk-bandrow>.cl-timeline{flex:1 1 52%;min-width:0;flex-wrap:nowrap;gap:6px}
+.sk-map-on .cl-timeline .cl-tlabel,.sk-map-on .cl-timeline .cl-scrubber,.sk-map-on .cl-timeline .cl-pos,.sk-map-on .cl-timeline label{display:none}
+.sk-map-on .cl-timeline>button{flex:0 0 auto}
+.sk-stopbar{position:relative;flex:1 1 auto;min-width:120px;height:36px;margin:0 14px;cursor:pointer;border-radius:18px}
+.sk-stopbar:focus-visible{outline:3px solid var(--cl-focus);outline-offset:3px}
+.sk-sbtrack{position:absolute;left:0;right:0;top:50%;height:4px;margin-top:-2px;border-radius:2px;background:var(--cl-line)}
+.sk-sbfill{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:var(--cl-amber)}
+.sk-sb{position:absolute;top:50%;transform:translate(-50%,-50%);min-width:30px;height:28px;padding:0 6px;border-radius:7px;border:1.5px solid var(--cl-line);background:var(--cl-panel);
+  font:600 14px/25px system-ui,sans-serif;text-align:center;color:var(--cl-ink)}
+.sk-sb.is-done{border-color:var(--cl-amber)}
+.sk-sb.is-now{background:var(--cl-amber);border-color:var(--cl-amber);color:var(--cl-panel)}
+.sk-sb.is-you{border-color:var(--cl-purple);color:var(--cl-purple)}
+.sk-sb.is-you.is-now{background:var(--cl-purple);color:var(--cl-panel)}
+.sk-map-on .sk-bandrow>.cl-composer{position:relative;flex:1 1 48%;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:0;padding:0;border:0;background:none;z-index:6}
+.sk-map-on .cl-composer .cl-compose-row{align-items:center}
+.sk-map-on .cl-composer textarea{min-height:38px;height:38px;resize:none;padding:8px}
+.sk-map-on .cl-composer .cl-meta{position:absolute;right:9px;width:var(--sk-colw,344px);bottom:calc(100% + 13px);pointer-events:none}
+.sk-map-on .cl-composer .cl-meta>*{pointer-events:auto}
+.sk-map-on .cl-composer .cl-attach{flex:1 1 auto;justify-content:flex-start;background:color-mix(in srgb,var(--cl-panel) 94%,transparent);border-radius:8px;padding:2px 6px}
+.sk-map-on .cl-composer .cl-notices,.sk-map-on .cl-composer .cl-quick{position:absolute;right:9px;bottom:calc(100% + 13px + var(--sk-metah, 39px) + 6px);width:var(--sk-colw,344px);max-height:40vh;z-index:7}
+.sk-map-on .cl-strip{box-shadow:0 6px 20px rgba(29,36,51,.14)}
+
+/* ---------------------------------------------------------------- below 900 px: the current place first, then the line, then the composer */
+.sk-map-off .sk-space,.sk-map-off .sk-map,.sk-map-off .sk-sheet,.sk-map-off .sk-world,.sk-map-off .sk-band,.sk-map-off .cl-left,.sk-map-off .cl-stage,.sk-map-off .cl-aside{display:contents}
+.sk-map-off .sk-hud,.sk-map-off .sk-bandrow,.sk-map-off .sk-trail{display:none}
+.sk-map-off .sk-world{transform:none!important}
+.sk-map-off [data-sk-hide]{display:none!important}
+.sk-map-on .sk-narrowbar{display:none}
+.clarity-root.sk-map-off>.cl-main{display:flex;flex-direction:column;gap:8px}
+.sk-map-off .sk-narrowbar{order:0}
+.sk-map-off .cl-stagepill{position:static;transform:none;flex-wrap:wrap;margin-left:auto}
+.sk-map-off .cl-card[data-sk-current]{order:1}
+.sk-map-off .sk-subtitle{display:block;border-left:3px solid var(--cl-amber);padding:0 0 0 10px;max-height:4.3em;overflow:hidden}
+.sk-map-off .sk-subtitle p{white-space:normal}
+.sk-map-off .sk-subprev{display:none}
+.sk-map-off .sk-subnow{font-size:18px;line-height:1.35}
+.sk-map-off .cl-card{order:3;min-width:0;max-width:100%}
+.clarity-root.sk-map-off>.cl-main>*{min-width:0;max-width:100%}
+.sk-map-off .cl-now{order:5}
+.sk-map-off>.cl-main>.cl-convo{order:4;position:static;max-height:none}
+.sk-narrowbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px}
+.sk-nb{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:0;flex:1 1 auto}
+.sk-nlist{flex-basis:100%;margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+.sk-nlist button{min-height:32px}
+.sk-nshow strong{font-family:var(--cl-serif)}
+.clarity-root.sk-map-off .cl-mast{flex-wrap:nowrap}
+.clarity-root.sk-map-off .cl-headr{flex-basis:auto}
+.clarity-root.sk-map-off .cl-adapter{max-width:150px}
+.clarity-root.sk-map-off .cl-title{font-size:15px}
+
+/* readability review 5: dimmed means a lighter colour that still reads at 3:1 or more, never transparency */
+.clarity-root{--sk-dim:#62666f}
+html.sk-ink .clarity-root{--sk-dim:#8f95a0;color-scheme:dark}
+.clarity-root .cl-beat.is-ahead{opacity:1;color:var(--sk-dim)}
+.clarity-root .cl-beat.is-done{opacity:1}
+.clarity-root .cl-plan-planned{opacity:1;color:var(--sk-dim)}
+.clarity-root button:disabled,.clarity-root button[aria-disabled="true"]{opacity:1;color:var(--sk-dim);border-style:dashed;background:var(--cl-soft)}
+.clarity-root .cl-why{opacity:1}
+
+/* honesty badges under a scene: separate words, never run together */
+.clarity-root .cl-badges{display:flex;flex-wrap:wrap;gap:6px 10px}
+
+/* ---------------------------------------------------------------- figures: one idea per place, drawn in the board's colours */
+.cl-figure{display:block;width:100%;height:auto;aspect-ratio:440/250;overflow:visible}
+.cl-figcap{margin:4px 0 0;font:15px/1.4 var(--cl-serif);color:var(--cl-muted)}
+.cl-figure .fg-t{font:17px var(--cl-serif);fill:var(--cl-ink)}
+.cl-figure .fg-b{font-weight:600}
+.cl-figure .fg-m{fill:var(--cl-muted)}
+.cl-figure .fg-s{font-size:15px}
+.cl-figure .fg-cap{font-style:italic;fill:var(--cl-muted)}
+.cl-figure .fg-mono{font-family:ui-monospace,Consolas,monospace;font-size:15px}
+.cl-figure .fg-old{fill:var(--cl-coral)}
+.cl-figure .fg-new,.cl-figure .fg-tealt{fill:var(--cl-teal)}
+.cl-figure .fg-coralt{fill:var(--cl-coral)}
+.cl-figure .fg-amber-t{fill:var(--cl-amber);font-style:italic}
+.cl-figure .fg-card{fill:var(--cl-panel);stroke:var(--cl-ink);stroke-width:1.6}
+.cl-figure .fg-head{fill:var(--cl-soft)}
+.cl-figure .fg-box{fill:var(--cl-panel);stroke-width:2}
+.cl-figure .fg-box.fg-teal{stroke:var(--cl-teal);fill:var(--cl-teal-soft)}
+.cl-figure .fg-box.fg-amber{stroke:var(--cl-amber);fill:var(--cl-amber-soft)}
+.cl-figure .fg-arrow{fill:none;stroke:var(--cl-ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cl-figure .fg-teal-l{stroke:var(--cl-teal)}.cl-figure .fg-coral-l{stroke:var(--cl-coral);stroke-width:3}.cl-figure .fg-amber-l{stroke:var(--cl-amber);stroke-width:3}
+.cl-figure .fg-strike{stroke:var(--cl-coral);stroke-width:2}
+.cl-figure .fg-db{fill:var(--cl-teal-soft);stroke:var(--cl-teal);stroke-width:2}
+.cl-figure .fg-dbline{fill:none;stroke:var(--cl-teal);stroke-width:1.2;opacity:.7}
+.cl-figure .fg-wall{stroke:var(--cl-teal);stroke-width:4}
+.cl-figure .fg-hatch{stroke:var(--cl-teal);stroke-width:1.6;fill:none}
+.cl-figure .fg-plate{fill:var(--cl-soft);stroke:var(--cl-ink);stroke-width:1.6}
+.cl-figure .fg-hole{fill:var(--sk-sheet);stroke:var(--cl-ink);stroke-width:1.6}
+.cl-figure .fg-axis{fill:none;stroke:var(--cl-muted);stroke-width:1.5}
+.cl-figure .fg-guide{fill:none;stroke:var(--cl-muted);stroke-width:1.4;stroke-dasharray:5 5}
+.cl-figure .fg-curve{fill:none;stroke:var(--cl-coral);stroke-width:3.2;stroke-linecap:round}
+.cl-figure .fg-surface{fill:var(--cl-teal-soft);stroke:var(--cl-teal);stroke-width:2.6}
+.cl-figure .fg-dot.fg-coral{fill:var(--cl-coral)}.cl-figure .fg-dot.fg-teal{fill:var(--cl-teal)}.cl-figure .fg-dot.fg-ink{fill:var(--cl-ink)}
+.cl-figure .fg-bar{fill:var(--cl-line)}
+.cl-figure .fg-barnow{fill:var(--cl-amber)}
+.cl-figure .fg-part{cursor:pointer;outline:none}
+.cl-figure .fg-part:focus-visible>*:first-child{stroke:var(--cl-focus);stroke-width:3}
+.cl-figure .fg-part.is-lit text,.cl-figure .fg-part.is-cued text{font-weight:700}
+.cl-figure .fg-part[aria-pressed="true"] text{fill:var(--cl-purple)}
+
+/* final design review F4: with the history closed, one line still leads to the assumptions he can correct */
+.sk-fixline{display:block;margin:6px 0 2px;padding:4px 8px;border:1px solid var(--cl-purple);border-radius:6px;background:var(--cl-purple-soft);color:var(--cl-purple);font-size:13px;text-align:left;cursor:pointer;pointer-events:auto}
+.sk-fixline[hidden]{display:none}

@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+.ruff_cache/
+.pytest_cache/
+.venv/
+
+# Test output: screenshots, run logs and temporary browser profiles
+page/shots/
+page/tests/artifacts/
+archive/*/tests/artifacts/
+phone_mirror/test_shots/
+*.log
+clarity-cdp-*/
+clarity-a2-cdp-*/
+clarity-e2e-*/
+mirror-cdp-*/
+
+# Session state: journals, run files, local checkpoints
+*journal*.json
+*.jsonl
+checkpoints/
+run/
+bridge-*.json
+
+# Local configuration and private lists
+.mcp.json
+.claude/
+phone_mirror/denylist.local.txt
+*.local.*
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
